@@ -23,7 +23,7 @@ const SUGGEST = 0.7;     // ... and from which it is shown as a possible match
 
 let dbPromise = null, crisInfo = null, lakeAttached = null;
 
-async function db() {
+export async function db() {
   if (!dbPromise) dbPromise = (async () => {
     const base = new URL('../lib/duckdb/', import.meta.url).href;
     const worker = new Worker(base + 'duckdb-browser-eh.worker.js');
@@ -42,7 +42,7 @@ async function db() {
   return dbPromise;
 }
 
-function sqlStr(v) { return v == null ? 'NULL' : "'" + String(v).replace(/'/g, "''") + "'"; }
+export function sqlStr(v) { return v == null ? 'NULL' : "'" + String(v).replace(/'/g, "''") + "'"; }
 
 export async function crisIndexInfo() {
   return crisInfo || (crisInfo = await getJson(new URL('../data/cris/index.json', import.meta.url).href));
@@ -194,7 +194,12 @@ async function openApc(doi) {
 
 // ------------------------------------------------------------------ the whole step
 
-export async function reconcile(rec, opts, log = () => {}) {
+/**
+ * known: the CRIS record a PDF came from, when it was picked in "From your repository"
+ * ({repository, rid, title, doi, year}). It is always kept as a match, so the suggestions are about
+ * that record, and it shows whether the other matches agree with it.
+ */
+export async function reconcile(rec, opts, log = () => {}, known = null) {
   const out = { matches: [], derived: {}, notes: [], apc: [] };
   const add = ms => { for (const m of ms) if (!out.matches.some(x => x.source === m.source && x.id === m.id)) out.matches.push(m); };
   const safely = async (label, fn) => { try { return await fn(); } catch (e) { out.notes.push(`${label}: ${e.message}`); return []; } };
@@ -240,7 +245,19 @@ export async function reconcile(rec, opts, log = () => {}) {
   const anyDoi = doi || out.derived.doi?.value;
   if (opts.openapc && anyDoi) { log('OpenAPC (DuckLake)'); out.apc = await safely('OpenAPC', () => openApc(anyDoi)); }
 
-  out.matches.sort((a, b) => b.score - a.score || (a.source === 'CRIS' ? -1 : 1));
+  if (known) {
+    const info = await crisIndexInfo();
+    const r = info.repositories.find(x => x.repository === known.repository) || {};
+    const oai = (r.oai_prefix || '') + known.rid;
+    const hit = out.matches.find(m => m.source === 'CRIS' && m.id === oai);
+    if (hit) { hit.basis = 'the record this PDF came from (also found by ' + hit.basis + ')'; hit.score = 1; hit.known = true; }
+    else out.matches.push({
+      source: 'CRIS', id: oai, url: r.url_prefix ? r.url_prefix + known.rid : null, title: known.title, year: known.year, doi: known.doi,
+      repository: known.repository, institution: r.institution, ror: r.ror, files: 1, basis: 'the record this PDF came from', score: 1, known: true,
+      lake_sql: `SELECT * FROM lake.cris.publications WHERE header.identifier = ${sqlStr(oai)};`,
+    });
+  }
+  out.matches.sort((a, b) => b.score - a.score || (b.known ? 1 : 0) - (a.known ? 1 : 0) || (a.source === 'CRIS' ? -1 : 1));
   out.suggestions = suggestions(rec, out);
   return out;
 }
@@ -253,11 +270,12 @@ function suggestions(rec, out) {
   const ids = out.matches.filter(m => m.source !== 'CRIS' && m.score >= ACCEPT).map(m => `${m.source} ${m.id}`);
   return out.matches.filter(m => m.source === 'CRIS' && m.score >= ACCEPT).map(m => {
     const s = [];
+    if (rec.title && m.title && titleKey(rec.title) !== titleKey(m.title)) s.push(`The title in the PDF differs from the record: “${rec.title}”. Check which one is right.`);
     if (!m.files) s.push('Add this PDF as full text: the record has no file (DURF theme 3).');
     if (!m.doi && normDoi(rec.doi)) s.push(`Add the DOI ${normDoi(rec.doi)}.`);
     else if (!m.doi && doi) s.push(`Possible DOI ${doi}, found by title in ${out.derived.doi.from.split(' ')[0]}: check that it is the same version (not a preprint) before adding it.`);
     if (!m.year && rec.year) s.push(`Add the publication year ${rec.year}.`);
-    if (rec.authors.length > (m.author_count || 0)) s.push(`The PDF lists ${rec.authors.length} authors, the record ${m.author_count || 0}.`);
+    if (m.author_count != null && rec.authors.length > m.author_count) s.push(`The PDF lists ${rec.authors.length} authors, the record ${m.author_count || 0}.`);
     if (orcids) s.push(`Add ORCID iDs for ${orcids} author${orcids > 1 ? 's' : ''}.`);
     if (funding) s.push(`Add funding information (${funding} funder${funding > 1 ? 's' : ''} or projects).`);
     if (rec.abstract) s.push('Check the abstract and keywords against the record.');

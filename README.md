@@ -22,7 +22,22 @@ repositories (theme 3), made from the PDFs that are already in the repository or
    | **Balanced** (default) | bibr with local models when it runs, otherwise the browser | DOI and title in CRIS, OpenAlex and OpenAIRE; ORCID, ROR, funders |
    | **Accurate** | bibr in full mode (an LLM, for example the SURF AI Hub), references checked in Crossref | everything, including OpenAPC |
 
-2. Drop one or more PDFs (bulk works: files run two or three at a time) and click **Extract and link**.
+2. Add PDFs, in one of two ways:
+   - **Upload files**: drop one or more PDFs (bulk works: files run two or three at a time). The
+     `.json` output of `bibr chew` or `bibr batch` works too.
+   - **From your repository**: choose a repository and see which PDFs it holds, from the ORI
+     DuckLake. A PDF counts if it is hosted by the institution itself, the same rule as the
+     theme 3 dashboard.
+     - Facets with counts narrow the selection: publication year, publication type, publisher,
+       access of the record and of the file.
+     - Start with a **random test selection** (10 by default; *Another sample* draws a new one).
+     - *Fetch and process* tries to download the PDFs in the page. Most repositories do not allow
+       that (CORS) or block automatic downloads. Then download a script (macOS/Linux or Windows)
+       that saves the PDFs as `repository__record__n.pdf`, and drop those files here or run
+       `bibr batch` on them. The page recognises the record each file came from, and the
+       suggestions are about that record.
+
+   Then click **Extract and link**.
 3. Each file gets a result card: the extracted metadata with where each field came from, the
    linked records with a score and the basis of the match (DOI, Handle, DOI via OpenAIRE,
    title + first author), the DuckLake query for each full record, and the enrichment suggestions.
@@ -80,6 +95,19 @@ PDF ──► extraction ──────────────────�
 - **OpenAPC** straight from the DuckLake (`openapc.apc`, small): the page attaches the DuckLake
   catalog in DuckDB-WASM.
 
+## Connections: bibr, the LLM provider and Hugging Face
+
+The page shows this in *Settings → Connections*, with the commands filled in for you.
+
+| What | Needed for | Where it runs |
+| --- | --- | --- |
+| **bibr server** (`http://127.0.0.1:8000`) | the bibr engine (profiles Balanced and Accurate) | on your own computer: `bibr serve` |
+| **LLM provider**: an OpenAI-compatible address, an API key, a model. By default the SURF AI Hub, `https://api.willma.surf.nl/v1` | bibr's full mode (profile Accurate), and optionally the LLM check of the browser engine | bibr calls it, not the page: the SURF AI Hub does not accept calls from web pages (no CORS headers). The page's own LLM check works only with providers that allow that, such as a local LM Studio or Ollama. |
+| **Hugging Face**: nothing to fill in | bibr's own small models: layout (PP-DocLayout), sentence splitting, section and paper classifiers, front-matter tagger, statement tagger, reference segmenter and reference parser, all from `scienceverse/bibr-*` plus `segment-any-text/sat-6l-sm`. bibr needs 8 of them (about 1.2 GB) in every mode, also with an LLM: the LLM only reads what these models are unsure of. Fast mode adds the front-matter tagger (9 models, about 1.5 GB). | bibr downloads them once on its first run, without an account or key, and works offline after that. The browser engine needs none of it. |
+
+The API key is kept only for the browser tab (`sessionStorage`) and is never stored or sent
+anywhere except to the provider. It is put in the setup commands only when you tick that box.
+
 ## Running bibr, with the SURF AI Hub
 
 ```bash
@@ -107,10 +135,11 @@ Then start bibr with `--full` and choose the **Accurate** profile. The text then
 infrastructure. The browser cannot call the SURF AI Hub itself: its API does not allow requests
 from other websites (CORS), and the key would be exposed in the page. bibr is the right place for it.
 
-## Refreshing the CRIS index
+## Refreshing the indexes
 
 ```bash
 uv run scripts/build_cris_index.py     # about a minute; reads cris.publications from the DuckLake
+uv run scripts/build_files_index.py    # about two minutes; data/files (2 files, 65 MB together)
 ```
 
 This writes `data/cris/part-*.parquet` (three files of about 65 MB, under GitHub's 100 MB limit)
@@ -126,6 +155,9 @@ history, so refresh when the DuckLake has a new CRIS harvest, not more often.
 | `js/app.js` | settings, profiles, queue, results |
 | `js/extract.js` | browser extraction (pdf.js) and the bibr client |
 | `js/reconcile.js` | CRIS index (DuckDB-WASM), OpenAlex, OpenAIRE, ROR, OpenAPC, suggestions |
+| `js/repo.js` | *From your repository*: file index, facets, test selection, download scripts |
+| `data/files/` | the file index: the institutional PDFs per repository |
+| `scripts/build_files_index.py` | builds the file index from the ORI DuckLake, with the theme 3 rule (`scripts/theme3_policy.json`: institutional domains and publisher aliases from the theme 3 dashboard v1.1) |
 | `js/export.js`, `js/util.js` | JSON, CSV, BibTeX, RIS; normalising and title similarity |
 | `data/cris/` | the CRIS index |
 | `scripts/build_cris_index.py` | builds the CRIS index from the ORI DuckLake |
@@ -158,8 +190,19 @@ in headless Chromium:
 | no DOI | CRIS record found by title + first author (100%); OpenAIRE work by title, with its DOI as a possible DOI |
 | no DOI, title worded differently ("The compound…" for "A compound…") | CRIS record found through the DOI OpenAIRE gave (100%); with OpenAIRE switched off, by title + first author (99%) |
 
-Each run took 10 to 12 seconds for the three files, with the Balanced profile on the browser
-engine. Not yet tested: bibr end to end, because its models are downloaded from Hugging Face,
+Each run took 10 to 16 seconds for the three files, with the Balanced profile on the browser
+engine.
+
+*From your repository*, tested with pure.tue.nl:
+- It holds 64,026 PDFs in 62,285 records. The facets load in about 8 seconds the first time,
+  including DuckDB itself.
+- Filters combine: 2023 + journal article gives 2,100 PDFs.
+- A random test selection of 5 changes with *Another sample*, and the download script names the
+  files `pure.tue.nl__<record>__1.pdf`.
+- A PDF dropped with such a name was linked to its own CRIS record ("the record this PDF came
+  from"). The page also flagged that its title differs from the record.
+- Fetching the PDFs in the page did not work from the build environment; the page then points to
+  the script. Not yet tested: bibr end to end, because its models are downloaded from Hugging Face,
 which the build environment could not reach. OpenAlex is not tested either, because the build
 environment could not reach api.openalex.org. Both work from a normal network; please try them.
 
