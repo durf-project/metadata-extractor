@@ -71,12 +71,29 @@ export async function selection(repository, chosen, { sample = 0, seed = 1, limi
   return rows;
 }
 
+let fillReady = null;
+async function fillView() {
+  if (!fillReady) fillReady = (async () => {
+    const { d, conn } = await db();
+    const info = await getJson(new URL('../data/fill/index.json', import.meta.url).href);
+    const urls = info.parts.map(p => new URL('../data/fill/' + p, import.meta.url).href);
+    for (const [i, u] of urls.entries()) await d.registerFileURL(`fillx-${i}.parquet`, u, duckdb.DuckDBDataProtocol.HTTP, false);
+    await conn.query(`CREATE OR REPLACE VIEW fill AS SELECT * FROM read_parquet([${urls.map((_, i) => `'fillx-${i}.parquet'`).join(',')}])`);
+  })();
+  return fillReady;
+}
+
 /** The record behind a file name made by selection() (also bibr batch output: <stem>.json). */
 export async function recordForFileName(name) {
   const m = name.match(/^(.+?)__(.+?)__\d+(?:\.core)?\.(pdf|json)$/i);
   if (!m) return null;
   const c = await conn();
-  const rows = plain(await c.query(`SELECT repository, rid, title, doi, year FROM files WHERE repository = ${sqlStr(m[1])} AND rid = ${sqlStr(m[2])} LIMIT 1`));
+  const q = `repository = ${sqlStr(m[1])} AND rid = ${sqlStr(m[2])}`;
+  let rows = plain(await c.query(`SELECT repository, rid, title, doi, year, 1 AS files FROM files WHERE ${q} LIMIT 1`));
+  if (!rows.length) {   // a record without a PDF yet, from the full text capture tool
+    await fillView();
+    rows = plain(await c.query(`SELECT repository, rid, title, doi, year, 0 AS files FROM fill WHERE ${q} LIMIT 1`));
+  }
   return rows[0] || null;
 }
 

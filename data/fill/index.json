@@ -1,0 +1,138 @@
+{
+ "source": "https://objectstore.surf.nl/cea01a7216d64348b7e51e5f3fc1901d:sprouts/catalog.ducklake",
+ "table": "cris.publications",
+ "snapshot": 740,
+ "built": "2026-12-03",
+ "rule": "institutional PDF as in the theme 3 dashboard v1.1; same publication by DOI, else by title, year and all author surnames",
+ "parts": [
+  "part-0.parquet"
+ ],
+ "repositories": [
+  {
+   "repository": "cris.maastrichtuniversity.nl",
+   "records": 140509,
+   "without_pdf": 115675,
+   "fillable": 12046,
+   "fillable_open": 11441
+  },
+  {
+   "repository": "pure.amsterdamumc.nl",
+   "records": 205223,
+   "without_pdf": 134746,
+   "fillable": 11779,
+   "fillable_open": 9152
+  },
+  {
+   "repository": "pure.buas.nl",
+   "records": 6677,
+   "without_pdf": 6148,
+   "fillable": 91,
+   "fillable_open": 76
+  },
+  {
+   "repository": "pure.eur.nl",
+   "records": 265400,
+   "without_pdf": 199467,
+   "fillable": 6313,
+   "fillable_open": 5706
+  },
+  {
+   "repository": "pure.hva.nl",
+   "records": 7639,
+   "without_pdf": 3759,
+   "fillable": 198,
+   "fillable_open": 154
+  },
+  {
+   "repository": "pure.knaw.nl",
+   "records": 52534,
+   "without_pdf": 41470,
+   "fillable": 2681,
+   "fillable_open": 2394
+  },
+  {
+   "repository": "pure.pthu.nl",
+   "records": 40289,
+   "without_pdf": 39127,
+   "fillable": 10,
+   "fillable_open": 8
+  },
+  {
+   "repository": "pure.rug.nl",
+   "records": 315857,
+   "without_pdf": 183095,
+   "fillable": 2945,
+   "fillable_open": 2639
+  },
+  {
+   "repository": "pure.tue.nl",
+   "records": 161279,
+   "without_pdf": 98994,
+   "fillable": 2312,
+   "fillable_open": 2046
+  },
+  {
+   "repository": "pure.uva.nl",
+   "records": 227640,
+   "without_pdf": 154406,
+   "fillable": 2818,
+   "fillable_open": 2469
+  },
+  {
+   "repository": "pure.uvt.nl",
+   "records": 99900,
+   "without_pdf": 72261,
+   "fillable": 1719,
+   "fillable_open": 1549
+  },
+  {
+   "repository": "research-portal.uu.nl",
+   "records": 284812,
+   "without_pdf": 202761,
+   "fillable": 2607,
+   "fillable_open": 2339
+  },
+  {
+   "repository": "research.hanze.nl",
+   "records": 7950,
+   "without_pdf": 5375,
+   "fillable": 719,
+   "fillable_open": 672
+  },
+  {
+   "repository": "research.ou.nl",
+   "records": 16861,
+   "without_pdf": 13409,
+   "fillable": 971,
+   "fillable_open": 855
+  },
+  {
+   "repository": "research.uvh.nl",
+   "records": 41663,
+   "without_pdf": 41213,
+   "fillable": 203,
+   "fillable_open": 185
+  },
+  {
+   "repository": "research.vu.nl",
+   "records": 214181,
+   "without_pdf": 174614,
+   "fillable": 13502,
+   "fillable_open": 12907
+  },
+  {
+   "repository": "research.vumc.nl",
+   "records": 84724,
+   "without_pdf": 80185,
+   "fillable": 30380,
+   "fillable_open": 29660
+  },
+  {
+   "repository": "ris.utwente.nl",
+   "records": 195397,
+   "without_pdf": 127086,
+   "fillable": 1143,
+   "fillable_open": 1018
+  }
+ ]
+}

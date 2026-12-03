@@ -11,6 +11,41 @@ itself, a missing DOI, ORCID iDs, funding.
 This fits the DURF goals: richer metadata (theme 2) and more full text in Dutch
 repositories (theme 3), made from the PDFs that are already in the repository or CRIS.
 
+## Full text capture
+
+**Live:** https://durf-project.github.io/metadata-extractor/fulltext/
+
+A second tool, for DURF theme 3. It fills the records in your repository that have no PDF with
+the PDF a co-authoring institution already has in its repository. This is section 2a of the
+[theme 3 dashboard storyboard v1.1.1](https://github.com/durf-project/dashboards/blob/main/notebooks/03-full-text-capture/STORYBOARD-v1.1.1.md).
+
+1. **Choose your repository.** The page shows how many records have no institutional PDF, how
+   many of those have one in another Dutch repository, and in which repositories they are.
+2. **Choose what to fill**, with facets: year, publication type, publisher, the repository with
+   the PDF, the file's access there (open or embargoed), the match basis and Taverne. Start with
+   a random test selection.
+3. **Get the PDFs** with a download script (macOS/Linux or Windows), or the list as CSV. The script
+   names each file after *your* record, `repository__record__1.pdf`.
+4. **Check them in the metadata extractor.** Drop the PDFs there: it recognises your record from
+   the file name and shows whether the title, authors and DOI in the PDF match it. If the PDF is
+   clearly another publication, it warns you not to deposit it.
+5. **Check the rights and deposit:** keep the access, licence and any embargo of the file in the
+   other repository.
+
+**The rules** are those of the theme 3 dashboard:
+- an institutional PDF is a PDF hosted by the institution itself;
+- a publication is the same if it has the same DOI or, without a DOI match, the same normalised
+  title, year and full list of author surnames.
+
+**Built by** `scripts/build_fill_index.py`, which writes `data/fill/` (18 MB). It needs the file
+index, so run `scripts/build_files_index.py` first.
+
+**The first run (DuckLake snapshot 740):** 92,437 records in 18 repositories can be filled, and
+84,400 of them have an open access file at the source. Two things to know:
+- Many of VUmc's 30,380 come from Amsterdam UMC, the same organisation.
+- PDFs can be other versions than your record describes, and a few DOIs are shared by several
+  records. Both are flagged; check before you deposit.
+
 ## Using it
 
 1. Choose a **profile**, or set the options yourself. Changing an option turns the profile into
@@ -155,6 +190,8 @@ history, so refresh when the DuckLake has a new CRIS harvest, not more often.
 | `js/app.js` | settings, profiles, queue, results |
 | `js/extract.js` | browser extraction (pdf.js) and the bibr client |
 | `js/reconcile.js` | CRIS index (DuckDB-WASM), OpenAlex, OpenAIRE, ROR, OpenAPC, suggestions |
+| `fulltext/index.html` | the full text capture tool |
+| `data/fill/`, `scripts/build_fill_index.py` | its index: records without an institutional PDF that have one in another repository |
 | `js/repo.js` | *From your repository*: file index, facets, test selection, download scripts |
 | `data/files/` | the file index: the institutional PDFs per repository |
 | `scripts/build_files_index.py` | builds the file index from the ORI DuckLake, with the theme 3 rule (`scripts/theme3_policy.json`: institutional domains and publisher aliases from the theme 3 dashboard v1.1) |
