@@ -111,7 +111,7 @@ anywhere except to the provider. It is put in the setup commands only when you t
 ## Running bibr, with the SURF AI Hub
 
 ```bash
-uv tool install --python 3.12 bibr        # the first run downloads about 1.5 GB of models
+uv tool install --python 3.12 'bibr[serve]'   # [serve] adds the HTTP server; the first run downloads the models
 bibr doctor                               # checks the installation
 CORS_ORIGINS=https://durf-project.github.io bibr serve --fast      # local models only
 ```
