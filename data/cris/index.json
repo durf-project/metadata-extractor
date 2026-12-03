@@ -1,0 +1,140 @@
+{
+ "source": "https://objectstore.surf.nl/cea01a7216d64348b7e51e5f3fc1901d:sprouts/catalog.ducklake",
+ "table": "cris.publications",
+ "snapshot": 740,
+ "built": "2026-12-03",
+ "records": 2368535,
+ "parts": [
+  "part-0.parquet",
+  "part-1.parquet",
+  "part-2.parquet"
+ ],
+ "repositories": [
+  {
+   "repository": "cris.maastrichtuniversity.nl",
+   "institution": "Maastricht University",
+   "ror": "https://ror.org/02jz4aj89",
+   "oai_prefix": "oai:cris.maastrichtuniversity.nl:openaire_cris_publications/",
+   "url_prefix": "https://cris.maastrichtuniversity.nl/en/publications/"
+  },
+  {
+   "repository": "pure.amsterdamumc.nl",
+   "institution": "Amsterdam Medical Centre",
+   "ror": "https://ror.org/03t4gr691",
+   "oai_prefix": "oai:pure.amsterdamumc.nl:openaire_cris_publications/",
+   "url_prefix": "https://pure.amsterdamumc.nl/en/publications/"
+  },
+  {
+   "repository": "pure.buas.nl",
+   "institution": "NHTV Breda University of Applied Sciences",
+   "ror": "https://ror.org/04mfj5474",
+   "oai_prefix": "oai:pure.buas.nl:openaire_cris_publications/",
+   "url_prefix": "https://pure.buas.nl/en/publications/"
+  },
+  {
+   "repository": "pure.eur.nl",
+   "institution": "Erasmus University Rotterdam",
+   "ror": "https://ror.org/057w15z03",
+   "oai_prefix": "oai:pure.eur.nl:openaire_cris_publications/",
+   "url_prefix": "https://pure.eur.nl/en/publications/"
+  },
+  {
+   "repository": "pure.hva.nl",
+   "institution": "Amsterdam University of Applied Sciences",
+   "ror": "https://ror.org/00y2z2s03",
+   "oai_prefix": "oai:pure.hva.nl:openaire_cris_publications/",
+   "url_prefix": "https://research.hva.nl/en/publications/"
+  },
+  {
+   "repository": "pure.knaw.nl",
+   "institution": "Royal Netherlands Academy of Arts and Sciences",
+   "ror": "https://ror.org/043c0p156",
+   "oai_prefix": "oai:pure.knaw.nl:openaire_cris_publications/",
+   "url_prefix": "https://pure.knaw.nl/portal/en/publications/"
+  },
+  {
+   "repository": "pure.pthu.nl",
+   "institution": "Protestant Theological University",
+   "ror": "https://ror.org/016w23120",
+   "oai_prefix": "oai:pure.atira.dk:openaire_cris_publications/",
+   "url_prefix": "https://pure.pthu.nl/en/publications/"
+  },
+  {
+   "repository": "pure.rug.nl",
+   "institution": "University of Groningen",
+   "ror": "https://ror.org/012p63287",
+   "oai_prefix": "oai:pure.rug.nl:openaire_cris_publications/",
+   "url_prefix": "https://research.rug.nl/en/publications/"
+  },
+  {
+   "repository": "pure.tue.nl",
+   "institution": "Eindhoven University of Technology",
+   "ror": "https://ror.org/02c2kyt77",
+   "oai_prefix": "oai:pure.tue.nl:openaire_cris_publications/",
+   "url_prefix": "https://research.tue.nl/en/publications/"
+  },
+  {
+   "repository": "pure.uva.nl",
+   "institution": "University of Amsterdam",
+   "ror": "https://ror.org/04dkp9463",
+   "oai_prefix": "oai:dare.uva.nl:openaire_cris_publications/",
+   "url_prefix": null
+  },
+  {
+   "repository": "pure.uvt.nl",
+   "institution": "Tilburg University",
+   "ror": "https://ror.org/04b8v1s79",
+   "oai_prefix": "oai:tilburguniversity.edu:openaire_cris_publications/",
+   "url_prefix": "https://research.tilburguniversity.edu/en/publications/"
+  },
+  {
+   "repository": "research-portal.uu.nl",
+   "institution": "Utrecht University",
+   "ror": "https://ror.org/04pp8hn57",
+   "oai_prefix": "oai:research-portal.uu.nl:openaire_cris_publications/",
+   "url_prefix": "https://research-portal.uu.nl/en/publications/"
+  },
+  {
+   "repository": "research.hanze.nl",
+   "institution": "Hanze University of Applied Sciences Groningen",
+   "ror": "https://ror.org/00xqtxw43",
+   "oai_prefix": "oai:research.hanze.nl:openaire_cris_publications/",
+   "url_prefix": "https://research.hanze.nl/en/publications/"
+  },
+  {
+   "repository": "research.ou.nl",
+   "institution": "Open University",
+   "ror": "https://ror.org/018dfmf50",
+   "oai_prefix": "oai:research.ou.nl:openaire_cris_publications/",
+   "url_prefix": "https://research.ou.nl/en/publications/"
+  },
+  {
+   "repository": "research.uvh.nl",
+   "institution": "University of Humanistic Studies",
+   "ror": "https://ror.org/04w5ec154",
+   "oai_prefix": "oai:https://research.uvh.nl/ws/oai:openaire_cris_publications/",
+   "url_prefix": "https://research.uvh.nl/en/publications/"
+  },
+  {
+   "repository": "research.vu.nl",
+   "institution": "Vrije Universiteit (Free University)",
+   "ror": "https://ror.org/008xxew50",
+   "oai_prefix": "oai:research.vu.nl:openaire_cris_publications/",
+   "url_prefix": "https://research.vu.nl/en/publications/"
+  },
+  {
+   "repository": "research.vumc.nl",
+   "institution": "VUMC",
+   "ror": "https://ror.org/00q6h8f30",
+   "oai_prefix": "oai:pure.atira.dk:openaire_cris_publications/",
+   "url_prefix": "https://research.vumc.nl/en/publications/"
+  },
+  {
+   "repository": "ris.utwente.nl",
+   "institution": "University of Twente",
+   "ror": "https://ror.org/006hf6230",
+   "oai_prefix": "oai:ris.utwente.nl:openaire_cris_publications/",
+   "url_prefix": "https://research.utwente.nl/en/publications/"
+  }
+ ]
+}

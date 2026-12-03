@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en" data-accent="theme-2" data-durf-theme="2">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metadata extractor · DURF</title>
+<meta name="description" content="Proof of concept: upload PDFs, extract metadata and link it to existing records in the ORI DuckLake (CRIS, OpenAlex, OpenAIRE, OpenAPC).">
+<link rel="stylesheet" href="https://durf-project.github.io/durf-design-system/lib/oat.min.css">
+<link rel="stylesheet" href="https://durf-project.github.io/durf-design-system/durf.css">
+<script src="https://durf-project.github.io/durf-design-system/durf-nav.js"></script>
+<script src="https://durf-project.github.io/durf-design-system/lib/oat.min.js" defer></script>
+<style>
+  main { padding-block: 1.5rem 4rem; }
+  section.step { margin-block: 1.75rem; }
+  section.step > h2 { font-size: 1.25rem; margin: 0 0 .75rem; display: flex; gap: .6rem; align-items: baseline; }
+  section.step > h2 .n { color: var(--muted-foreground); font-weight: 700; }
+  .profiles { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+  .profiles button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+  .profiles .hint { flex-basis: 100%; margin: .25rem 0 0; color: var(--muted-foreground); font-size: .875rem; }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; }
+  .options fieldset { margin: 0; border: 1px solid var(--border); border-radius: .5rem; padding: .75rem 1rem 1rem; }
+  .options legend { font-weight: 700; padding: 0 .35rem; }
+  .options label { display: flex; gap: .5rem; align-items: flex-start; margin: .35rem 0; font-weight: 400; }
+  .options label input[type="checkbox"], .options label input[type="radio"] { margin-top: .25rem; flex: 0 0 auto; }
+  .options label small { display: block; color: var(--muted-foreground); }
+  .options .inline { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+  .options input[type="url"], .options input[type="password"], .options input[type="number"] { max-width: 100%; }
+  .status-dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--chart-none, #999); margin-right: .35rem; vertical-align: middle; }
+  .status-dot.ok { background: var(--chart-good); } .status-dot.no { background: var(--chart-bad); }
+  .drop { border: 2px dashed var(--input); border-radius: .75rem; padding: 2rem 1rem; text-align: center; background: var(--card); cursor: pointer; }
+  .drop.over { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 6%, var(--card)); }
+  .drop p { margin: .25rem 0; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }
+  .toolbar .spacer { flex: 1; }
+  table.queue { width: 100%; font-size: .9375rem; }
+  table.queue td, table.queue th { vertical-align: top; }
+  .result { margin: 1rem 0; }
+  .result > summary { cursor: pointer; font-weight: 700; padding: .25rem 0; }
+  .result > summary .meta { font-weight: 400; color: var(--muted-foreground); }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; margin-top: .75rem; }
+  dl.fields { display: grid; grid-template-columns: max-content 1fr; gap: .3rem .9rem; margin: 0; font-size: .9375rem; }
+  dl.fields dt { font-weight: 700; color: var(--muted-foreground); }
+  dl.fields dd { margin: 0; overflow-wrap: anywhere; }
+  dl.fields dd .src { color: var(--muted-foreground); font-size: .75rem; margin-left: .35rem; }
+  .matches { width: 100%; font-size: .875rem; }
+  .matches td { vertical-align: top; overflow-wrap: anywhere; }
+  .score { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .abstract { max-height: 9rem; overflow: auto; }
+  pre.json { max-height: 24rem; overflow: auto; font-size: .75rem; }
+  .sql { font-family: ui-monospace, Consolas, monospace; font-size: .75rem; color: var(--muted-foreground); }
+  .muted { color: var(--muted-foreground); }
+  h3 { font-size: 1rem; margin: 0 0 .5rem; }
+</style>
+</head>
+<body>
+
+<header class="durf-page-head compact">
+  <div class="durf-shell">
+    <div class="durf-page-head__inner">
+      <div class="durf-page-head__text">
+        <h1>Metadata extractor <span class="durf-tag" data-tone="draft">Proof of concept</span></h1>
+        <p class="byline">Upload PDFs from your repository or CRIS, extract their metadata and link them to existing records and identifiers in the ORI DuckLake.</p>
+        <div class="links"><a href="#settings">Settings</a><a href="#files">PDFs</a><a href="#results">Results</a><a href="https://github.com/durf-project/metadata-extractor#readme">How it works</a></div>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="durf-colour-strip" aria-hidden="true"></div>
+
+<main class="durf-shell">
+  <div class="durf-callout">
+    <p><strong>Your PDFs stay with you.</strong> With the browser engine the PDF is read in this page and never uploaded. Only the extracted title, DOI and affiliations are sent to OpenAlex, OpenAIRE and ROR for matching. With bibr the PDF goes to the bibr server you choose, normally one on your own computer.</p>
+  </div>
+
+  <section class="step" id="settings">
+    <h2><span class="n">1</span> Settings</h2>
+    <div class="profiles" role="group" aria-label="Profile">
+      <button type="button" class="outline" data-profile="fast">Fast</button>
+      <button type="button" class="outline" data-profile="balanced">Balanced</button>
+      <button type="button" class="outline" data-profile="accurate">Accurate</button>
+      <button type="button" class="outline" data-profile="custom" disabled>Custom</button>
+      <p class="hint" id="profile-hint"></p>
+    </div>
+    <div class="options">
+      <fieldset>
+        <legend>Extraction</legend>
+        <label><input type="radio" name="engine" value="auto"><span>Automatic<small>bibr when it is running, otherwise the browser</small></span></label>
+        <label><input type="radio" name="engine" value="browser"><span>Browser (pdf.js)<small>fast and private, heuristics on the first pages</small></span></label>
+        <label><input type="radio" name="engine" value="bibr"><span>bibr<small>local models or an LLM; authors, ORCID, ROR, funding, references</small></span></label>
+        <div class="inline"><span class="status-dot" id="bibr-dot"></span><input type="url" id="bibrUrl" aria-label="bibr server URL" style="flex:1 1 12rem"><button type="button" class="outline small" id="bibr-check">Check</button></div>
+        <details><summary class="muted">bibr options</summary>
+          <label><input type="radio" name="bibrMode" value="fast"><span>Fast mode<small>local models only, no LLM</small></span></label>
+          <label><input type="radio" name="bibrMode" value="full"><span>Full mode<small>the LLM of the bibr server (for example SURF AI Hub) reads what the models are unsure of</small></span></label>
+          <label><input type="checkbox" id="crossref"><span>Look references up in Crossref</span></label>
+          <label class="inline">API key of the bibr server, if it has one <input type="password" id="bibrKey" autocomplete="off" style="flex:1 1 10rem"></label>
+        </details>
+        <label><input type="checkbox" id="references"><span>Extract the reference list<small>bibr only</small></span></label>
+        <label class="inline">Pages to read in the browser <input type="number" id="maxPages" min="1" max="50" style="width:5rem"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Reconciliation</legend>
+        <label><input type="checkbox" id="crisIds"><span>CRIS records by DOI or Handle<small>ORI DuckLake <code>cris.publications</code>, exact</small></span></label>
+        <label><input type="checkbox" id="openalex"><span>OpenAlex<small>by DOI, without a DOI by title</small></span></label>
+        <label><input type="checkbox" id="openaire"><span>OpenAIRE Graph<small>by DOI, without a DOI by title</small></span></label>
+        <label><input type="checkbox" id="crisTitle"><span>CRIS records by title (fuzzy)<small>for PDFs without a DOI or Handle</small></span></label>
+        <label><input type="checkbox" id="authors"><span>Authors → ORCID and OpenAlex IDs</span></label>
+        <label><input type="checkbox" id="ror"><span>Affiliations → ROR</span></label>
+        <label><input type="checkbox" id="funders"><span>Funders and projects</span></label>
+        <label><input type="checkbox" id="openapc"><span>OpenAPC (article processing charges)<small>queries the DuckLake itself; slower</small></span></label>
+      </fieldset>
+    </div>
+  </section>
+
+  <section class="step" id="files">
+    <h2><span class="n">2</span> PDFs</h2>
+    <label class="drop" id="drop">
+      <p><strong>Drop PDFs here</strong> or click to choose them. Several at once is fine.</p>
+      <p class="muted">PDF only in the browser; bibr also reads DOCX, JATS XML, HTML and ePub.</p>
+      <input type="file" id="file" multiple accept=".pdf,application/pdf,.docx,.xml,.html,.htm,.epub" hidden>
+    </label>
+    <div class="toolbar">
+      <button type="button" id="run" disabled>Extract and link</button>
+      <button type="button" class="outline" id="clear" disabled>Clear</button>
+      <span class="muted" id="summary"></span>
+      <span class="spacer"></span>
+      <button type="button" class="outline small" data-export="json" disabled>JSON</button>
+      <button type="button" class="outline small" data-export="csv" disabled>CSV</button>
+      <button type="button" class="outline small" data-export="bib" disabled>BibTeX</button>
+      <button type="button" class="outline small" data-export="ris" disabled>RIS</button>
+    </div>
+    <table class="queue" id="queue" hidden>
+      <thead><tr><th>File</th><th>Status</th><th>Title</th><th>Best match</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="step" id="results">
+    <h2><span class="n">3</span> Results</h2>
+    <p class="muted" id="results-empty">Results appear here per file: the extracted metadata, the records and identifiers it was linked to, and what it could add to the CRIS record.</p>
+    <div id="result-list"></div>
+  </section>
+
+  <p class="muted" id="index-info"></p>
+</main>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
