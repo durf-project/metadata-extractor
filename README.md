@@ -1,1 +1,179 @@
-# metadata-extractor
+# DURF metadata extractor (proof of concept)
+
+Upload PDFs from your repository or CRIS, get their metadata back, and see which existing
+records and identifiers they belong to in the [ORI DuckLake](https://github.com/surf-ori/ducklake-overview):
+CRIS records, OpenAlex and OpenAIRE works, ORCID iDs, ROR IDs, funders and OpenAPC.
+For each CRIS record that is found, the page lists what the PDF could add: the full text
+itself, a missing DOI, ORCID iDs, funding.
+
+**Live:** https://durf-project.github.io/metadata-extractor/
+
+This fits the DURF goals: richer metadata (theme 2) and more full text in Dutch
+repositories (theme 3), made from the PDFs that are already in the repository or CRIS.
+
+## Using it
+
+1. Choose a **profile**, or set the options yourself. Changing an option turns the profile into
+   *Custom*. Settings are remembered in your browser; an API key is never stored.
+
+   | Profile | Extraction | Reconciliation |
+   | --- | --- | --- |
+   | **Fast** | the browser (pdf.js), first 2 pages | exact only: DOI or Handle in CRIS, DOI in OpenAlex |
+   | **Balanced** (default) | bibr with local models when it runs, otherwise the browser | DOI and title in CRIS, OpenAlex and OpenAIRE; ORCID, ROR, funders |
+   | **Accurate** | bibr in full mode (an LLM, for example the SURF AI Hub), references checked in Crossref | everything, including OpenAPC |
+
+2. Drop one or more PDFs (bulk works: files run two or three at a time) and click **Extract and link**.
+3. Each file gets a result card: the extracted metadata with where each field came from, the
+   linked records with a score and the basis of the match (DOI, Handle, DOI via OpenAIRE,
+   title + first author), the DuckLake query for each full record, and the enrichment suggestions.
+4. Export everything as **JSON**, one row per file as **CSV**, or the metadata as **BibTeX** or **RIS**.
+
+With the browser engine the PDF never leaves your computer. Only the extracted title, DOI and
+affiliations go to OpenAlex, OpenAIRE and ROR for matching. With bibr the PDF goes to the bibr
+server you point the page to.
+
+## How it works
+
+```
+PDF ──► extraction ───────────────────────► record ──► reconciliation ───────────────► matches + suggestions
+        browser: pdf.js + heuristics                   1. DOI / Handle → CRIS (exact)
+        bibr serve: local models or LLM                2. OpenAlex, OpenAIRE: DOI, else title
+                                                       3. a DOI found that way → CRIS
+                                                       4. CRIS by title (fuzzy)
+                                                       5. authors → ORCID, affiliations → ROR,
+                                                          funders/projects, OpenAPC
+```
+
+### Extraction
+
+- **Browser** (`js/extract.js`). [pdf.js](https://mozilla.github.io/pdf.js/) reads the PDF's
+  own metadata (Info, XMP) and the text of the first pages. Heuristics then pick out:
+  - the title (the largest text on page 1) and the authors (the lines under it);
+  - the DOI (from the metadata or page 1, not from the reference list), the Handle and ORCID iDs;
+  - the year, ISSN, abstract, keywords, affiliations and the funding statement.
+
+  It is fast and private, and good enough to find the record. A scanned PDF without a text layer is flagged.
+- **bibr** ([bibr.org](https://bibr.org), from scienceverse). The page talks to `bibr serve`
+  over HTTP (`POST /papers/extract`). It returns title, authors with ORCID, affiliations already
+  matched to ROR, funding, keywords, journal details and the reference list, and also reads DOCX,
+  JATS XML, HTML and ePub. *Fast* mode uses local models only. *Full* mode lets an LLM read what
+  the models are unsure of.
+
+### Reconciliation (`js/reconcile.js`)
+
+- **CRIS** (`cris.publications` in the ORI DuckLake, 2.4 million records from 18 Dutch
+  repositories). The page queries a compact index of this table, built by
+  `scripts/build_cris_index.py` and stored in `data/cris/`. It runs with
+  [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) in the browser.
+  - The index is sorted on a normalised title key. A title lookup reads only a few row groups;
+    a DOI or Handle lookup reads only those columns.
+  - The title match is fuzzy: word overlap plus character bigrams, a bonus when the first author
+    matches, a penalty when the year differs. A score of 85% or more counts as the same publication;
+    70% or more is shown as possible. Only an identical title scores 100%.
+- **OpenAlex and OpenAIRE.** The page uses their public APIs. The OpenAlex work IDs and OpenAIRE
+  IDs are the keys of `openalex.works` and `openaire.publications` in the DuckLake, so every match
+  shows the DuckLake query for the full record.
+  - Why not query the DuckLake for these directly? `openalex.works` alone is 553 GB in 732 Parquet
+    files. A DOI lookup there means scanning the whole DOI column, which takes minutes even on a
+    server and is not possible in a browser. See *Next steps*.
+- **ROR** through the ROR affiliation-matching API, for affiliations bibr has not matched already.
+- **OpenAPC** straight from the DuckLake (`openapc.apc`, small): the page attaches the DuckLake
+  catalog in DuckDB-WASM.
+
+## Running bibr, with the SURF AI Hub
+
+```bash
+uv tool install --python 3.12 bibr        # the first run downloads about 1.5 GB of models
+bibr doctor                               # checks the installation
+CORS_ORIGINS=https://durf-project.github.io bibr serve --fast      # local models only
+```
+
+Then keep the bibr address in the page at `http://127.0.0.1:8000`. The dot next to it turns green.
+`CORS_ORIGINS` lets this page, and no other website, use your bibr server.
+
+**The SURF AI Hub as bibr's LLM.** The SURF AI Hub (`api.willma.surf.nl`) has an
+OpenAI-compatible API (`/v1/chat/completions`, key as `Authorization: Bearer`), so bibr can use it
+as a custom OpenAI-compatible endpoint. Run `bibr setup` and choose an OpenAI-compatible endpoint,
+or put this in bibr's `.env`:
+
+```bash
+LLM_PROVIDER=openai
+LLM_BASE_URL=https://api.willma.surf.nl/v1
+LLM_API_KEY=<your SURF AI Hub key>
+LLM_MODEL=<a model listed by GET https://api.willma.surf.nl/v1/models>
+```
+
+Then start bibr with `--full` and choose the **Accurate** profile. The text then stays within SURF
+infrastructure. The browser cannot call the SURF AI Hub itself: its API does not allow requests
+from other websites (CORS), and the key would be exposed in the page. bibr is the right place for it.
+
+## Refreshing the CRIS index
+
+```bash
+uv run scripts/build_cris_index.py     # about a minute; reads cris.publications from the DuckLake
+```
+
+This writes `data/cris/part-*.parquet` (three files of about 65 MB, under GitHub's 100 MB limit)
+and `data/cris/index.json` (snapshot, record count, and per repository the institution, ROR, OAI
+prefix and landing-page URL template). Commit both. Each refresh adds about 200 MB to the git
+history, so refresh when the DuckLake has a new CRIS harvest, not more often.
+
+## Repository layout
+
+| Path | What |
+| --- | --- |
+| `index.html` | the page (DURF design system) |
+| `js/app.js` | settings, profiles, queue, results |
+| `js/extract.js` | browser extraction (pdf.js) and the bibr client |
+| `js/reconcile.js` | CRIS index (DuckDB-WASM), OpenAlex, OpenAIRE, ROR, OpenAPC, suggestions |
+| `js/export.js`, `js/util.js` | JSON, CSV, BibTeX, RIS; normalising and title similarity |
+| `data/cris/` | the CRIS index |
+| `scripts/build_cris_index.py` | builds the CRIS index from the ORI DuckLake |
+| `lib/` | pdf.js 4.10.38 and DuckDB-WASM 1.33.1-dev57.0 (with Apache Arrow), vendored so the page needs no CDN; see `lib/README.md` |
+
+The page is static: GitHub Pages serves `main` from the root. No build step.
+
+## Answers to the open questions
+
+- **Does the SURF AI Hub have an OpenAI-compatible API, so `bibr setup` can use it?** Yes.
+  `https://api.willma.surf.nl/openapi.json` lists `/v1/chat/completions`, `/v1/completions`,
+  `/v1/embeddings` and `/v1/models`, with the key as `X-API-KEY` or `Authorization: Bearer`.
+  That is what bibr's OpenAI-compatible provider expects (`LLM_BASE_URL`, `LLM_API_KEY`). Not yet
+  tested with a real key: which models suit bibr is the first thing to try.
+- **Reconciliation: only DOI, or also fuzzy on title and author?** Both. DOI and Handle first;
+  without them a fuzzy title match with first author and year, in CRIS, OpenAlex and OpenAIRE. A
+  DOI found that way is shown as *possible*, with a warning to check the version (it can be a
+  preprint DOI).
+- **Who builds this?** The DURF partners, in the durf-project GitHub organisation, on the DURF
+  design system.
+
+## Tested
+
+With three test PDFs made from real CRIS records (`research.vu.nl`, `pure.uva.nl`, `pure.tue.nl`),
+in headless Chromium:
+
+| Case | Result |
+| --- | --- |
+| DOI printed in the PDF | CRIS record found by DOI (100%), plus the OpenAIRE work |
+| no DOI | CRIS record found by title + first author (100%); OpenAIRE work by title, with its DOI as a possible DOI |
+| no DOI, title worded differently ("The compound…" for "A compound…") | CRIS record found through the DOI OpenAIRE gave (100%); with OpenAIRE switched off, by title + first author (99%) |
+
+Each run took 10 to 12 seconds for the three files, with the Balanced profile on the browser
+engine. Not yet tested: bibr end to end, because its models are downloaded from Hugging Face,
+which the build environment could not reach. OpenAlex is not tested either, because the build
+environment could not reach api.openalex.org. Both work from a normal network; please try them.
+
+## Limitations and next steps
+
+- **Heuristics.** The browser engine guesses authors and the abstract from the layout. It does well
+  on standard article layouts and less well on theses, reports and books. Use bibr for those.
+- **The CRIS index** covers what the DuckLake harvested: 18 repositories. WUR, Leiden, TU Delft
+  and Radboud are missing, as in the theme 3 dashboard.
+- **OpenAlex and OpenAIRE in the DuckLake.** To match against the DuckLake itself instead of the
+  APIs, build a small index of the Dutch part of `openalex.works` and `openaire.publications`
+  (DOI, title key, IDs), like the CRIS index. That is a one-off scan of a few hundred GB, best done
+  next to the object store.
+- **Batch runs.** For a whole repository, use `bibr batch` (resumable) and reconcile the JSON
+  output with the same rules in DuckDB. That could be a script in this repository.
+- **Writing back.** The suggestions are for a person to check. A next step could export them in a
+  form a CRIS can import, for example a CSV per repository.
