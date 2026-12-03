@@ -50,6 +50,32 @@
   .sql { font-family: ui-monospace, Consolas, monospace; font-size: .75rem; color: var(--muted-foreground); }
   .muted { color: var(--muted-foreground); }
   h3 { font-size: 1rem; margin: 0 0 .5rem; }
+  .connections { margin-top: 1rem; }
+  .connections > summary { cursor: pointer; font-weight: 700; }
+  .conn-table { width: 100%; font-size: .9375rem; margin: .75rem 0 1rem; }
+  .conn-table td, .conn-table th { vertical-align: top; }
+  .form-row { display: grid; grid-template-columns: 11rem 1fr; gap: .5rem 1rem; align-items: center; margin: .4rem 0; }
+  .form-row small { grid-column: 2; color: var(--muted-foreground); margin-top: -.25rem; }
+  @media (max-width: 40rem) { .form-row { grid-template-columns: 1fr; } .form-row small { grid-column: 1; } }
+  pre.cmd { white-space: pre-wrap; font-size: .8125rem; position: relative; padding-right: 4.5rem; }
+  pre.cmd button { position: absolute; top: .4rem; right: .4rem; }
+  .tabs { display: flex; gap: .25rem; border-bottom: 1px solid var(--border); margin-bottom: 1rem; }
+  .tabs button { border-radius: .5rem .5rem 0 0; border-bottom: none; }
+  .tabs button[aria-selected="true"] { background: var(--card); border-color: var(--border); font-weight: 700; box-shadow: 0 1px 0 var(--card); }
+  .tabs button[aria-selected="false"] { background: transparent; border-color: transparent; color: var(--muted-foreground); }
+  .facets { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem; margin: 1rem 0; }
+  .facets fieldset { margin: 0; border: 1px solid var(--border); border-radius: .5rem; padding: .5rem .75rem; }
+  .facets legend { font-weight: 700; padding: 0 .3rem; }
+  .facets .list { max-height: 13rem; overflow: auto; }
+  .facets label { display: flex; gap: .45rem; align-items: baseline; font-weight: 400; margin: .15rem 0; font-size: .875rem; }
+  .facets label .n { margin-left: auto; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+  .facets label.zero { opacity: .45; }
+  .facets .clear { font-size: .75rem; }
+  .selection-bar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin: .5rem 0 1rem; }
+  .selection-bar .big { font-family: var(--font-heading); font-weight: 800; font-size: 1.25rem; }
+  table.preview { width: 100%; font-size: .8125rem; }
+  table.preview td { vertical-align: top; overflow-wrap: anywhere; }
+  table.preview td:nth-child(2) { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -95,6 +121,7 @@
           <label class="inline">API key of the bibr server, if it has one <input type="password" id="bibrKey" autocomplete="off" style="flex:1 1 10rem"></label>
         </details>
         <label><input type="checkbox" id="references"><span>Extract the reference list<small>bibr only</small></span></label>
+        <label><input type="checkbox" id="llmCheck"><span>Let the LLM check the browser's extraction<small>called from this page; only for providers that allow that (see Connections)</small></span></label>
         <label class="inline">Pages to read in the browser <input type="number" id="maxPages" min="1" max="50" style="width:5rem"></label>
       </fieldset>
       <fieldset>
@@ -109,15 +136,64 @@
         <label><input type="checkbox" id="openapc"><span>OpenAPC (article processing charges)<small>queries the DuckLake itself; slower</small></span></label>
       </fieldset>
     </div>
+
+    <details class="connections durf-card" id="connections">
+      <summary>Connections: the bibr server, the LLM provider and Hugging Face</summary>
+      <table class="conn-table">
+        <thead><tr><th>What</th><th>Needed for</th><th>Where it runs</th></tr></thead>
+        <tbody>
+          <tr><td><strong>bibr server</strong><br>address, normally <code>http://127.0.0.1:8000</code></td><td>the bibr engine (profiles Balanced and Accurate)</td><td>on your own computer: <code>bibr serve</code>, see the commands below</td></tr>
+          <tr><td><strong>LLM provider</strong><br>an OpenAI-compatible address, an API key and a model</td><td>bibr's full mode (profile Accurate), and optionally the LLM check of the browser engine</td><td>by default the SURF AI Hub, so the text stays within SURF infrastructure. bibr calls it, not this page: the SURF AI Hub does not accept calls from web pages.</td></tr>
+          <tr><td><strong>Hugging Face</strong><br>nothing to fill in</td><td>bibr's local models: layout, sentences, sections, front matter, references. bibr needs them in every mode, also with an LLM.</td><td>bibr downloads about 1.2 GB once on its first run (no account or key); after that it works offline. The browser engine needs none of this.</td></tr>
+        </tbody>
+      </table>
+      <h3>LLM provider</h3>
+      <div class="form-row"><label for="llmBaseUrl">Address (OpenAI-compatible)</label><input type="url" id="llmBaseUrl"></div>
+      <div class="form-row"><label for="llmKey">API key</label><input type="password" id="llmKey" autocomplete="off"><small>Kept only for this browser tab, never stored or sent anywhere except to the provider.</small></div>
+      <div class="form-row"><label for="llmModel">Model</label><input type="text" id="llmModel"><small>A model your provider offers; for the SURF AI Hub see <code>GET /v1/models</code> with your key.</small></div>
+      <h3 style="margin-top:1rem">Set up bibr on your computer</h3>
+      <p class="muted">Install once, then start the server whenever you use this page. bibr needs <a href="https://docs.astral.sh/uv/getting-started/installation/" target="_blank" rel="noopener">uv</a> (a Python installer).</p>
+      <div class="tabs" role="tablist" id="os-tabs"><button type="button" role="tab" data-os="unix" aria-selected="true">macOS / Linux</button><button type="button" role="tab" data-os="win" aria-selected="false">Windows (PowerShell)</button></div>
+      <pre class="cmd" id="setup-cmd"></pre>
+      <label class="inline" style="display:flex;gap:.5rem;align-items:center"><input type="checkbox" id="cmdWithKey"> Put my API key in the commands</label>
+    </details>
   </section>
 
   <section class="step" id="files">
     <h2><span class="n">2</span> PDFs</h2>
+    <div class="tabs" role="tablist" id="src-tabs">
+      <button type="button" role="tab" data-src="upload" aria-selected="true">Upload files</button>
+      <button type="button" role="tab" data-src="repo" aria-selected="false">From your repository</button>
+    </div>
+    <div id="src-repo" hidden>
+      <div class="form-row"><label for="repo-select">Repository</label><select id="repo-select"><option value="">Choose a repository…</option></select></div>
+      <p class="muted">The institutional PDFs the ORI DuckLake harvested from this repository (the same rule as the theme 3 dashboard). Narrow them down with the facets, or take a small random test selection first.</p>
+      <div id="repo-body" hidden>
+        <div class="facets" id="facets"></div>
+        <div class="selection-bar">
+          <span><span class="big" id="sel-pdfs">0</span> PDFs in <span id="sel-records">0</span> records</span>
+          <label style="display:flex;gap:.4rem;align-items:center;font-weight:400"><input type="checkbox" id="sample-on" checked> Test selection: a random <input type="number" id="sample-n" value="10" min="1" max="500" style="width:4.5rem"> PDFs</label>
+          <button type="button" class="outline small" id="sample-new">Another sample</button>
+          <button type="button" class="outline small" id="facets-clear">Clear all filters</button>
+        </div>
+        <table class="preview" id="preview"><thead><tr><th>Title</th><th>Year</th><th>Type</th><th>Publisher</th><th>File</th></tr></thead><tbody></tbody></table>
+        <p class="muted" id="preview-more"></p>
+        <div class="toolbar">
+          <button type="button" id="repo-run">Fetch and process in this page</button>
+          <button type="button" class="outline" data-dl="sh">Download script (macOS / Linux)</button>
+          <button type="button" class="outline" data-dl="ps1">Download script (Windows)</button>
+          <button type="button" class="outline" data-dl="csv">List (CSV)</button>
+        </div>
+        <div class="durf-callout"><p><strong>If fetching fails:</strong> most repositories do not let other web pages download their files (CORS), and some block automatic downloads. Then use a download script: it saves the PDFs as <code>repository__record__n.pdf</code>. Drop those PDFs in <em>Upload files</em>, or run <code>bibr batch durf-pdfs --out durf-bibr</code> and drop the <code>.json</code> files: the page recognises the record each file came from.</p></div>
+      </div>
+    </div>
+    <div id="src-upload">
     <label class="drop" id="drop">
       <p><strong>Drop PDFs here</strong> or click to choose them. Several at once is fine.</p>
-      <p class="muted">PDF only in the browser; bibr also reads DOCX, JATS XML, HTML and ePub.</p>
-      <input type="file" id="file" multiple accept=".pdf,application/pdf,.docx,.xml,.html,.htm,.epub" hidden>
+      <p class="muted">PDF only in the browser; bibr also reads DOCX, JATS XML, HTML and ePub. The <code>.json</code> output of <code>bibr chew</code> or <code>bibr batch</code> works too.</p>
+      <input type="file" id="file" multiple accept=".pdf,application/pdf,.docx,.xml,.html,.htm,.epub,.json" hidden>
     </label>
+    </div>
     <div class="toolbar">
       <button type="button" id="run" disabled>Extract and link</button>
       <button type="button" class="outline" id="clear" disabled>Clear</button>

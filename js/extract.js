@@ -155,6 +155,7 @@ export async function extractInBrowser(file, opts) {
   const fund = flat.match(new RegExp('[^.]*' + FUNDING_RE.source + '[^.]*\\.', 'i'));
   if (fund) { rec.funding = [{ funder: null, statement: fund[0].trim() }]; rec.source.funding = 'text (funding statement)'; }
 
+  Object.defineProperty(rec, '_text', { value: allText, enumerable: false });   // for the LLM check, not exported
   rec.pages = pdf.numPages;
   rec.text_layer = allText.trim().length > 200;
   if (!rec.text_layer) rec.warnings.push('Little or no text layer: probably a scanned PDF. Use bibr with OCR.');
@@ -213,5 +214,52 @@ export function fromBibr(file, p) {
   rec.bibr_matches = (p.metadata_match || []).map(x => ({ service: x.service, id: x.service_id, doi: x.doi, title: x.title, score: x.score }));
   for (const f of ['authors', 'affiliations', 'funding', 'references', 'keywords']) if (rec[f].length) rec.source[f] = 'bibr';
   rec.warnings = (p.extraction?.warnings || []).map(w => w.message || w.code).filter(Boolean).slice(0, 5);
+  return rec;
+}
+
+// ------------------------------------------------------------------ an LLM, called from this page
+
+/**
+ * Let an OpenAI-compatible LLM read the first pages and return the metadata as JSON. Works only with
+ * providers that accept calls from web pages (CORS), for example a local LM Studio or Ollama.
+ * The SURF AI Hub does not (yet): use it through bibr instead.
+ */
+export async function llmExtract(rec, text, llm) {
+  const url = llm.baseUrl.replace(/\/$/, '') + '/chat/completions';
+  const prompt = `Read the first pages of a scholarly publication and return its metadata as one JSON object with the keys
+title, authors (list of {given, family, orcid, affiliation}), doi, year, journal, volume, issue, first_page, last_page,
+issn, publisher, abstract, keywords (list), funding (list of {funder, award_ids}), language.
+Use null when something is not in the text. Copy text as printed; do not invent identifiers.
+
+TEXT:
+${text.slice(0, 12000)}`;
+  let r;
+  try {
+    r = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(llm.apiKey ? { Authorization: 'Bearer ' + llm.apiKey } : {}) },
+      body: JSON.stringify({ model: llm.model, temperature: 0, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: prompt }] }),
+      signal: AbortSignal.timeout(120000),
+    });
+  } catch (e) {
+    throw new Error(`The LLM at ${llm.baseUrl} could not be reached from this page. Many providers, the SURF AI Hub among them, do not accept calls from web pages (CORS): use the LLM through bibr instead (see "Set up bibr").`);
+  }
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error('LLM: ' + (body.error?.message || body.message || r.status + ' ' + r.statusText));
+  const content = body.choices?.[0]?.message?.content || '';
+  const j = JSON.parse(content.slice(content.indexOf('{'), content.lastIndexOf('}') + 1));
+  const src = 'LLM (' + llm.model + ')';
+  const put = (k, v) => { if (v != null && v !== '' && !(Array.isArray(v) && !v.length)) { rec[k] = v; rec.source[k] = src; } };
+  for (const k of ['title', 'journal', 'volume', 'issue', 'first_page', 'last_page', 'issn', 'publisher', 'abstract', 'language']) put(k, j[k]);
+  put('doi', normDoi(j.doi));
+  put('year', j.year ? String(j.year).slice(0, 4) : null);
+  put('keywords', Array.isArray(j.keywords) ? j.keywords : null);
+  if (Array.isArray(j.authors) && j.authors.length) {
+    put('authors', j.authors.map(a => ({ given: a.given, family: a.family, name: [a.given, a.family].filter(Boolean).join(' '), orcid: a.orcid || null })));
+    const affs = [...new Set(j.authors.map(a => a.affiliation).filter(Boolean))];
+    if (affs.length) put('affiliations', affs.map(text => ({ text })));
+  }
+  if (Array.isArray(j.funding) && j.funding.length) put('funding', j.funding.map(f => ({ funder: f.funder, award_ids: f.award_ids || [] })));
+  rec.engine += ' + LLM';
   return rec;
 }

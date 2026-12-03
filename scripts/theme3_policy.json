@@ -1,0 +1,674 @@
+{
+ "source": "durf-project/dashboards, theme 3 dashboard v1.1 (host_policy): institutional domains per repository and publisher aliases",
+ "institutional_domains": {
+  "pure.buas.nl": [
+   "buas.nl"
+  ],
+  "pure.uvt.nl": [
+   "uvt.nl",
+   "tilburguniversity.edu"
+  ],
+  "research.uvh.nl": [
+   "uvh.nl"
+  ],
+  "cris.maastrichtuniversity.nl": [
+   "maastrichtuniversity.nl"
+  ],
+  "pure.amsterdamumc.nl": [
+   "amsterdamumc.nl"
+  ],
+  "pure.hva.nl": [
+   "hva.nl"
+  ],
+  "pure.knaw.nl": [
+   "knaw.nl"
+  ],
+  "research.hanze.nl": [
+   "hanze.nl"
+  ],
+  "ris.utwente.nl": [
+   "utwente.nl"
+  ],
+  "pure.eur.nl": [
+   "eur.nl"
+  ],
+  "pure.pthu.nl": [
+   "pthu.nl"
+  ],
+  "pure.rug.nl": [
+   "rug.nl"
+  ],
+  "pure.tue.nl": [
+   "tue.nl"
+  ],
+  "research-portal.uu.nl": [
+   "uu.nl"
+  ],
+  "research.vumc.nl": [
+   "vumc.nl"
+  ],
+  "pure.uva.nl": [
+   "uva.nl"
+  ],
+  "research.ou.nl": [
+   "ou.nl"
+  ],
+  "research.vu.nl": [
+   "vu.nl"
+  ]
+ },
+ "publisher_aliases": [
+  [
+   "academic press",
+   "Elsevier"
+  ],
+  [
+   "academic press inc",
+   "Elsevier"
+  ],
+  [
+   "american chemical society",
+   "American Chemical Society"
+  ],
+  [
+   "american chemical society acs",
+   "American Chemical Society"
+  ],
+  [
+   "biomed central",
+   "Springer Nature"
+  ],
+  [
+   "biomed central ltd",
+   "Springer Nature"
+  ],
+  [
+   "blackwell",
+   "Wiley"
+  ],
+  [
+   "blackwell publishing",
+   "Wiley"
+  ],
+  [
+   "blackwell publishing ltd",
+   "Wiley"
+  ],
+  [
+   "blackwell science",
+   "Wiley"
+  ],
+  [
+   "blackwell science ltd",
+   "Wiley"
+  ],
+  [
+   "bmc",
+   "Springer Nature"
+  ],
+  [
+   "bmj",
+   "BMJ"
+  ],
+  [
+   "bmj publishing group",
+   "BMJ"
+  ],
+  [
+   "bmj publishing group limited",
+   "BMJ"
+  ],
+  [
+   "bmj publishing group ltd",
+   "BMJ"
+  ],
+  [
+   "brill",
+   "Brill"
+  ],
+  [
+   "brill academic publishers",
+   "Brill"
+  ],
+  [
+   "brill academic publishers inc",
+   "Brill"
+  ],
+  [
+   "brill rodopi",
+   "Brill"
+  ],
+  [
+   "cambridge university press",
+   "Cambridge University Press"
+  ],
+  [
+   "cambridge university press and assessment",
+   "Cambridge University Press"
+  ],
+  [
+   "cambridge university press cup",
+   "Cambridge University Press"
+  ],
+  [
+   "cell press",
+   "Elsevier"
+  ],
+  [
+   "churchill livingstone",
+   "Elsevier"
+  ],
+  [
+   "crc press",
+   "Taylor & Francis"
+  ],
+  [
+   "elsevier",
+   "Elsevier"
+  ],
+  [
+   "elsevier b v",
+   "Elsevier"
+  ],
+  [
+   "elsevier bv",
+   "Elsevier"
+  ],
+  [
+   "elsevier health sciences",
+   "Elsevier"
+  ],
+  [
+   "elsevier inc",
+   "Elsevier"
+  ],
+  [
+   "elsevier ireland ltd",
+   "Elsevier"
+  ],
+  [
+   "elsevier limited",
+   "Elsevier"
+  ],
+  [
+   "elsevier ltd",
+   "Elsevier"
+  ],
+  [
+   "elsevier masson",
+   "Elsevier"
+  ],
+  [
+   "elsevier north holland",
+   "Elsevier"
+  ],
+  [
+   "elsevier sci ltd",
+   "Elsevier"
+  ],
+  [
+   "elsevier science",
+   "Elsevier"
+  ],
+  [
+   "elsevier science b v",
+   "Elsevier"
+  ],
+  [
+   "elsevier science inc",
+   "Elsevier"
+  ],
+  [
+   "elsevier science ltd",
+   "Elsevier"
+  ],
+  [
+   "elsevier science publishers",
+   "Elsevier"
+  ],
+  [
+   "elsevier science publishers b v",
+   "Elsevier"
+  ],
+  [
+   "elsevier science publishers bv",
+   "Elsevier"
+  ],
+  [
+   "elsevier science publishing co inc",
+   "Elsevier"
+  ],
+  [
+   "elsevier science publishing company inc",
+   "Elsevier"
+  ],
+  [
+   "elsevier singapore pte ltd",
+   "Elsevier"
+  ],
+  [
+   "frontiers",
+   "Frontiers"
+  ],
+  [
+   "frontiers media",
+   "Frontiers"
+  ],
+  [
+   "frontiers media s a",
+   "Frontiers"
+  ],
+  [
+   "frontiers media sa",
+   "Frontiers"
+  ],
+  [
+   "ieee",
+   "IEEE"
+  ],
+  [
+   "ieee computer society",
+   "IEEE"
+  ],
+  [
+   "institute of electrical and electronics engineers",
+   "IEEE"
+  ],
+  [
+   "institute of electrical and electronics engineers inc",
+   "IEEE"
+  ],
+  [
+   "institute of physics",
+   "IOP Publishing"
+  ],
+  [
+   "institute of physics iop",
+   "IOP Publishing"
+  ],
+  [
+   "institute of physics publishing",
+   "IOP Publishing"
+  ],
+  [
+   "institute of physics publishing ltd",
+   "IOP Publishing"
+  ],
+  [
+   "iop publishing",
+   "IOP Publishing"
+  ],
+  [
+   "iop publishing ltd",
+   "IOP Publishing"
+  ],
+  [
+   "john wiley and sons",
+   "Wiley"
+  ],
+  [
+   "john wiley and sons inc",
+   "Wiley"
+  ],
+  [
+   "john wiley and sons ltd",
+   "Wiley"
+  ],
+  [
+   "kluwer academic",
+   "Springer Nature"
+  ],
+  [
+   "kluwer academic publishers",
+   "Springer Nature"
+  ],
+  [
+   "kluwer academic publishers group",
+   "Springer Nature"
+  ],
+  [
+   "koninklijke brill",
+   "Brill"
+  ],
+  [
+   "koninklijke brill nv",
+   "Brill"
+  ],
+  [
+   "koninklijke brill nv leiden",
+   "Brill"
+  ],
+  [
+   "lippincott raven",
+   "Wolters Kluwer"
+  ],
+  [
+   "lippincott williams and wilkins",
+   "Wolters Kluwer"
+  ],
+  [
+   "lippincott williams and wilkins inc",
+   "Wolters Kluwer"
+  ],
+  [
+   "lippincott williams and wilkins ltd",
+   "Wolters Kluwer"
+  ],
+  [
+   "mdpi",
+   "MDPI"
+  ],
+  [
+   "mdpi ag",
+   "MDPI"
+  ],
+  [
+   "mosby",
+   "Elsevier"
+  ],
+  [
+   "multidisciplinary digital publishing institute",
+   "MDPI"
+  ],
+  [
+   "multidisciplinary digital publishing institute mdpi",
+   "MDPI"
+  ],
+  [
+   "nature",
+   "Springer Nature"
+  ],
+  [
+   "nature portfolio",
+   "Springer Nature"
+  ],
+  [
+   "nature publishing group",
+   "Springer Nature"
+  ],
+  [
+   "nature research",
+   "Springer Nature"
+  ],
+  [
+   "north holland",
+   "Elsevier"
+  ],
+  [
+   "oup",
+   "Oxford University Press"
+  ],
+  [
+   "oxford university press",
+   "Oxford University Press"
+  ],
+  [
+   "oxford university press oup",
+   "Oxford University Press"
+  ],
+  [
+   "palgrave",
+   "Springer Nature"
+  ],
+  [
+   "palgrave macmillan",
+   "Springer Nature"
+  ],
+  [
+   "pergamon",
+   "Elsevier"
+  ],
+  [
+   "pergamon press",
+   "Elsevier"
+  ],
+  [
+   "plos",
+   "PLOS"
+  ],
+  [
+   "psychology press",
+   "Taylor & Francis"
+  ],
+  [
+   "public library of science",
+   "PLOS"
+  ],
+  [
+   "public library of science plos",
+   "PLOS"
+  ],
+  [
+   "rodopi",
+   "Brill"
+  ],
+  [
+   "routledge",
+   "Taylor & Francis"
+  ],
+  [
+   "routledge taylor and francis group",
+   "Taylor & Francis"
+  ],
+  [
+   "royal society of chemistry",
+   "Royal Society of Chemistry"
+  ],
+  [
+   "royal society of chemistry rsc",
+   "Royal Society of Chemistry"
+  ],
+  [
+   "sage",
+   "Sage"
+  ],
+  [
+   "sage publications",
+   "Sage"
+  ],
+  [
+   "sage publications inc",
+   "Sage"
+  ],
+  [
+   "sage publications limited",
+   "Sage"
+  ],
+  [
+   "sage publications ltd",
+   "Sage"
+  ],
+  [
+   "saunders",
+   "Elsevier"
+  ],
+  [
+   "springer",
+   "Springer Nature"
+  ],
+  [
+   "springer berlin",
+   "Springer Nature"
+  ],
+  [
+   "springer berlin heidelberg",
+   "Springer Nature"
+  ],
+  [
+   "springer cham",
+   "Springer Nature"
+  ],
+  [
+   "springer heidelberg",
+   "Springer Nature"
+  ],
+  [
+   "springer international publishing",
+   "Springer Nature"
+  ],
+  [
+   "springer international publishing ag",
+   "Springer Nature"
+  ],
+  [
+   "springer international publishing switzerland",
+   "Springer Nature"
+  ],
+  [
+   "springer nature",
+   "Springer Nature"
+  ],
+  [
+   "springer nature limited",
+   "Springer Nature"
+  ],
+  [
+   "springer nature singapore pte ltd",
+   "Springer Nature"
+  ],
+  [
+   "springer nature switzerland ag",
+   "Springer Nature"
+  ],
+  [
+   "springer netherlands",
+   "Springer Nature"
+  ],
+  [
+   "springer new york",
+   "Springer Nature"
+  ],
+  [
+   "springer science and business media",
+   "Springer Nature"
+  ],
+  [
+   "springer science and business media b v",
+   "Springer Nature"
+  ],
+  [
+   "springer science and business media deutschland gmbh",
+   "Springer Nature"
+  ],
+  [
+   "springer science and business media llc",
+   "Springer Nature"
+  ],
+  [
+   "springer science business media",
+   "Springer Nature"
+  ],
+  [
+   "springer science business media b v",
+   "Springer Nature"
+  ],
+  [
+   "springer science business media dordrecht",
+   "Springer Nature"
+  ],
+  [
+   "springer science business media llc",
+   "Springer Nature"
+  ],
+  [
+   "springer singapore",
+   "Springer Nature"
+  ],
+  [
+   "springer us",
+   "Springer Nature"
+  ],
+  [
+   "springer verlag",
+   "Springer Nature"
+  ],
+  [
+   "springer verlag berlin heidelberg",
+   "Springer Nature"
+  ],
+  [
+   "springer verlag gmbh",
+   "Springer Nature"
+  ],
+  [
+   "taylor and francis",
+   "Taylor & Francis"
+  ],
+  [
+   "taylor and francis group",
+   "Taylor & Francis"
+  ],
+  [
+   "taylor and francis inc",
+   "Taylor & Francis"
+  ],
+  [
+   "taylor and francis informa",
+   "Taylor & Francis"
+  ],
+  [
+   "taylor and francis ltd",
+   "Taylor & Francis"
+  ],
+  [
+   "taylor and francis routledge",
+   "Taylor & Francis"
+  ],
+  [
+   "w b saunders",
+   "Elsevier"
+  ],
+  [
+   "w b saunders ltd",
+   "Elsevier"
+  ],
+  [
+   "wiley",
+   "Wiley"
+  ],
+  [
+   "wiley blackwell",
+   "Wiley"
+  ],
+  [
+   "wiley blackwell publishing ltd",
+   "Wiley"
+  ],
+  [
+   "wiley liss",
+   "Wiley"
+  ],
+  [
+   "wiley liss inc",
+   "Wiley"
+  ],
+  [
+   "wiley vch",
+   "Wiley"
+  ],
+  [
+   "wiley vch verlag",
+   "Wiley"
+  ],
+  [
+   "wiley vch verlag gmbh",
+   "Wiley"
+  ],
+  [
+   "wiley vch verlag gmbh and co kgaa",
+   "Wiley"
+  ],
+  [
+   "wolters kluwer",
+   "Wolters Kluwer"
+  ],
+  [
+   "wolters kluwer health",
+   "Wolters Kluwer"
+  ],
+  [
+   "wolters kluwer health inc",
+   "Wolters Kluwer"
+  ]
+ ]
+}

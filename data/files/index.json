@@ -1,0 +1,103 @@
+{
+ "source": "https://objectstore.surf.nl/cea01a7216d64348b7e51e5f3fc1901d:sprouts/catalog.ducklake",
+ "table": "cris.publications",
+ "snapshot": 740,
+ "built": "2026-12-03",
+ "rule": "institutional PDF, as in the theme 3 dashboard v1.1",
+ "parts": [
+  "part-0.parquet",
+  "part-1.parquet"
+ ],
+ "repositories": [
+  {
+   "repository": "cris.maastrichtuniversity.nl",
+   "pdfs": 41472,
+   "records": 24834
+  },
+  {
+   "repository": "pure.amsterdamumc.nl",
+   "pdfs": 80415,
+   "records": 70477
+  },
+  {
+   "repository": "pure.buas.nl",
+   "pdfs": 534,
+   "records": 529
+  },
+  {
+   "repository": "pure.eur.nl",
+   "pdfs": 73582,
+   "records": 65933
+  },
+  {
+   "repository": "pure.hva.nl",
+   "pdfs": 4009,
+   "records": 3880
+  },
+  {
+   "repository": "pure.knaw.nl",
+   "pdfs": 11432,
+   "records": 11064
+  },
+  {
+   "repository": "pure.pthu.nl",
+   "pdfs": 1174,
+   "records": 1162
+  },
+  {
+   "repository": "pure.rug.nl",
+   "pdfs": 226064,
+   "records": 132762
+  },
+  {
+   "repository": "pure.tue.nl",
+   "pdfs": 64026,
+   "records": 62285
+  },
+  {
+   "repository": "pure.uva.nl",
+   "pdfs": 186816,
+   "records": 73234
+  },
+  {
+   "repository": "pure.uvt.nl",
+   "pdfs": 28108,
+   "records": 27639
+  },
+  {
+   "repository": "research-portal.uu.nl",
+   "pdfs": 82492,
+   "records": 82051
+  },
+  {
+   "repository": "research.hanze.nl",
+   "pdfs": 2643,
+   "records": 2575
+  },
+  {
+   "repository": "research.ou.nl",
+   "pdfs": 3643,
+   "records": 3452
+  },
+  {
+   "repository": "research.uvh.nl",
+   "pdfs": 466,
+   "records": 450
+  },
+  {
+   "repository": "research.vu.nl",
+   "pdfs": 84502,
+   "records": 39567
+  },
+  {
+   "repository": "research.vumc.nl",
+   "pdfs": 14435,
+   "records": 4539
+  },
+  {
+   "repository": "ris.utwente.nl",
+   "pdfs": 73411,
+   "records": 68311
+  }
+ ]
+}
