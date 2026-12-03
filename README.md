@@ -202,9 +202,14 @@ engine.
 - A PDF dropped with such a name was linked to its own CRIS record ("the record this PDF came
   from"). The page also flagged that its title differs from the record.
 - Fetching the PDFs in the page did not work from the build environment; the page then points to
-  the script. Not yet tested: bibr end to end, because its models are downloaded from Hugging Face,
-which the build environment could not reach. OpenAlex is not tested either, because the build
-environment could not reach api.openalex.org. Both work from a normal network; please try them.
+  the script.
+
+**With bibr** (`bibr serve --fast --ocr text-layer`, version 0.9.3, local models from Hugging Face),
+the three test files took 37 seconds. Title, authors and abstract came from bibr, and all three
+were linked to the right CRIS record. **OpenAlex** works as well. It added ORCID iDs and funders.
+For the UvA record without a DOI it found the DOI of the published journal article, which the page
+shows as a possible DOI to check. Note: `bibr serve` needs the extra `[serve]`, hence
+`uv tool install --python 3.12 'bibr[serve]'`.
 
 ## Limitations and next steps
 
