@@ -106,7 +106,7 @@ function renderSetup() {
   const model = opts.llmModel || '<model>';
   const base = opts.llmBaseUrl || SURF_AI_HUB;
   const cmd = os === 'win' ? `# 1. Install bibr (once)
-uv tool install --python 3.12 bibr
+uv tool install --python 3.12 'bibr[serve]'
 
 # 2. First run: downloads bibr's local models once (about 1.2 GB from Hugging Face, no account needed)
 bibr chew --sample --fast -o $env:TEMP\bibr-sample.json
@@ -116,7 +116,7 @@ $env:CORS_ORIGINS="${origin}"; bibr serve --fast --ocr text-layer
 
 # 3b. ... or full mode, with your LLM provider (profile Accurate)
 $env:CORS_ORIGINS="${origin}"; $env:LLM_PROVIDER="openai"; $env:LLM_BASE_URL="${base}"; $env:LLM_API_KEY="${key}"; $env:LLM_MODEL="${model}"; bibr serve --full --ocr text-layer` : `# 1. Install bibr (once)
-uv tool install --python 3.12 bibr
+uv tool install --python 3.12 'bibr[serve]'
 
 # 2. First run: downloads bibr's local models once (about 1.2 GB from Hugging Face, no account needed)
 bibr chew --sample --fast -o /tmp/bibr-sample.json
