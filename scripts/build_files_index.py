@@ -69,7 +69,8 @@ WITH rec AS (
     regexp_extract(m."ar:Access", '([^/]+)$', 1) AS file_access_code,
     lower(regexp_extract(m."cerif:URI", '(?i)^https?://([a-z0-9.-]+)', 1)) AS host,
     lower(regexp_extract(split_part(split_part(m."cerif:URI", '?', 1), '#', 1), '\.([a-zA-Z0-9]{1,12})$', 1)) AS extension,
-    m."cerif:Size" AS size
+    m."cerif:Size" AS size,
+    nullif(trim(m."cerif:License"[1]."#text"), '') AS licence
   FROM rec, UNNEST(rec.media) AS t(m)
   WHERE m."cerif:URI" IS NOT NULL
 )
@@ -78,7 +79,7 @@ SELECT f.repository, f.rid, f.title, f.doi, f.year,
   coalesce(ac.label, 'Not supplied') AS access,
   coalesce(fa.label, 'Not supplied') AS file_access,
   coalesce(al.grp, f.publisher_raw, 'Not supplied') AS publisher,
-  f.url, try_cast(f.size AS BIGINT) AS size
+  f.url, try_cast(f.size AS BIGINT) AS size, f.licence
 FROM f
 LEFT JOIN types ty ON ty.code = f.type_code
 LEFT JOIN access ac ON ac.code = f.access_code

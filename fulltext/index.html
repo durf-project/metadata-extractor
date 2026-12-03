@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en" data-accent="theme-3" data-durf-theme="3">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Full text capture · DURF</title>
+<meta name="description" content="Fill the records in your repository that have no PDF with the PDF a co-authoring institution already has in its repository.">
+<link rel="stylesheet" href="https://durf-project.github.io/durf-design-system/lib/oat.min.css">
+<link rel="stylesheet" href="https://durf-project.github.io/durf-design-system/durf.css">
+<script src="https://durf-project.github.io/durf-design-system/durf-nav.js"></script>
+<style>
+  main { padding-block: 1.5rem 4rem; }
+  section.step { margin-block: 1.75rem; }
+  section.step > h2 { font-size: 1.25rem; margin: 0 0 .75rem; }
+  section.step > h2 .n { color: var(--muted-foreground); margin-right: .4rem; }
+  .form-row { display: grid; grid-template-columns: 10rem 1fr; gap: .5rem 1rem; align-items: center; margin: .4rem 0; }
+  @media (max-width: 40rem) { .form-row { grid-template-columns: 1fr; } }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; margin: 1rem 0; }
+  .durf-kpi.gap { --kpi-color: var(--chart-bad); }
+  .durf-kpi.fill { --kpi-color: var(--chart-good); }
+  .bars { display: grid; gap: .35rem; margin: .5rem 0 1rem; }
+  .bars .row { display: grid; grid-template-columns: 16rem 1fr 6rem; gap: .75rem; align-items: center; font-size: .875rem; }
+  .bars .track, .bars .fill { display: block; }
+  .bars .track { height: .8rem; border-radius: 999px; background: color-mix(in srgb, var(--foreground) 8%, transparent); overflow: hidden; }
+  .bars .fill { height: 100%; background: var(--chart-good); }
+  .bars .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
+  @media (max-width: 40rem) { .bars .row { grid-template-columns: 8rem 1fr 4rem; } }
+  .facets { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .75rem; margin: 1rem 0; }
+  .facets fieldset { margin: 0; border: 1px solid var(--border); border-radius: .5rem; padding: .5rem .75rem; }
+  .facets legend { font-weight: 700; padding: 0 .3rem; }
+  .facets .list { max-height: 12rem; overflow: auto; }
+  .facets label { display: flex; gap: .45rem; align-items: baseline; font-weight: 400; margin: .15rem 0; font-size: .875rem; }
+  .facets label .n { margin-left: auto; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+  .facets label.zero { opacity: .45; }
+  .selection-bar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin: .5rem 0 1rem; }
+  .selection-bar .big { font-family: var(--font-heading); font-weight: 800; font-size: 1.25rem; }
+  table.list { width: 100%; font-size: .8125rem; }
+  table.list td { vertical-align: top; overflow-wrap: anywhere; }
+  table.list td:nth-child(2) { white-space: nowrap; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }
+  .muted { color: var(--muted-foreground); }
+  ol.steps li { margin-bottom: .4rem; }
+</style>
+</head>
+<body>
+
+<header class="durf-page-head compact">
+  <div class="durf-shell">
+    <div class="durf-page-head__inner">
+      <div class="durf-page-head__text">
+        <h1>Full text capture <span class="durf-tag" data-tone="draft">Proof of concept</span></h1>
+        <p class="byline">Fill the records in your repository that have no PDF with the PDF a co-authoring institution already has in its repository.</p>
+        <div class="links"><a href="../">Metadata extractor</a><a href="./" aria-current="page">Full text capture</a><a href="https://durf-project.github.io/dashboards/03-full-text-capture.html">Theme 3 dashboard</a><a href="https://github.com/durf-project/metadata-extractor#full-text-capture">How it works</a></div>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="durf-colour-strip" aria-hidden="true"></div>
+
+<main class="durf-shell">
+  <div class="durf-callout">
+    <p><strong>The easiest gaps to fill.</strong> Many publications are written by researchers of several Dutch institutions. When your record holds only the metadata, a colleague institution may already have the PDF in its repository: checked, deposited and often open access. This page lists those records for your repository, from the harvest in the ORI DuckLake. It is the idea of section 2a of the <a href="https://github.com/durf-project/dashboards/blob/main/notebooks/03-full-text-capture/STORYBOARD-v1.1.1.md">theme 3 dashboard storyboard</a>.</p>
+  </div>
+
+  <section class="step">
+    <h2><span class="n">1</span>Your repository</h2>
+    <div class="form-row"><label for="repo">Repository</label><select id="repo"><option value="">Choose a repository…</option></select></div>
+    <div id="summary" hidden>
+      <div class="kpis">
+        <div class="durf-kpi"><div class="value" id="k-records"></div><div class="label">records in your repository</div></div>
+        <div class="durf-kpi gap"><div class="value" id="k-gap"></div><div class="label" id="k-gap-l">without an institutional PDF</div></div>
+        <div class="durf-kpi fill"><div class="value" id="k-fill"></div><div class="label" id="k-fill-l">of those have a PDF in another repository</div></div>
+        <div class="durf-kpi fill"><div class="value" id="k-open"></div><div class="label">with an open access file there</div></div>
+      </div>
+      <h3>Where the PDFs are</h3>
+      <div class="bars" id="sources"></div>
+    </div>
+  </section>
+
+  <section class="step" id="select" hidden>
+    <h2><span class="n">2</span>Choose what to fill</h2>
+    <div class="facets" id="facets"></div>
+    <div class="selection-bar">
+      <span><span class="big" id="sel-n">0</span> records <span class="muted" id="sel-pdfs"></span></span>
+      <label style="display:flex;gap:.4rem;align-items:center;font-weight:400"><input type="checkbox" id="sample-on"> Test selection: a random <input type="number" id="sample-n" value="10" min="1" max="1000" style="width:4.5rem"></label>
+      <button type="button" class="outline small" id="sample-new">Another sample</button>
+      <button type="button" class="outline small" id="clear">Clear all filters</button>
+    </div>
+    <table class="list" id="list"><thead><tr><th>Your record</th><th>Year</th><th>PDF in</th><th>File</th><th>Match</th></tr></thead><tbody></tbody></table>
+    <div class="toolbar">
+      <button type="button" class="outline small" id="prev">Previous</button><span class="muted" id="page"></span><button type="button" class="outline small" id="next">Next</button>
+    </div>
+  </section>
+
+  <section class="step" id="get" hidden>
+    <h2><span class="n">3</span>Get the PDFs and fill your records</h2>
+    <div class="toolbar">
+      <button type="button" data-dl="csv">Records you can fill (CSV)</button>
+      <button type="button" class="outline" data-dl="sh">Download script (macOS / Linux)</button>
+      <button type="button" class="outline" data-dl="ps1">Download script (Windows)</button>
+      <span class="muted" id="dl-note"></span>
+    </div>
+    <ol class="steps">
+      <li><strong>Download</strong> the PDFs with the script. It names each file after <em>your</em> record: <code>repository__record__1.pdf</code>.</li>
+      <li><strong>Check that it is the same publication and version.</strong> Drop the PDFs in the <a href="../">metadata extractor</a>: it recognises your record from the file name and shows whether the title, authors and DOI in the PDF match it. Matches on title, year and authors (no DOI) need this check most.</li>
+      <li><strong>Check the rights</strong> before you deposit: the access label, the licence (CC BY, Taverne, …) and any embargo of the file in the other repository. An embargoed file is listed, but deposit it only after the embargo ends, with the same embargo.</li>
+      <li><strong>Deposit</strong> the PDF in your record, with the same access and licence.</li>
+    </ol>
+    <p class="muted">The list is a starting point. The page does not retrieve or verify the files, and a PDF in another repository may be a different version than your record describes.</p>
+  </section>
+
+  <p class="muted" id="index-info"></p>
+</main>
+
+<script type="module">
+import * as duckdb from '../lib/duckdb/duckdb-browser.bundle.mjs';
+import { db, sqlStr, crisIndexInfo } from '../js/reconcile.js';
+import { bashScript, powershellScript } from '../js/repo.js';
+import { esc, download, getJson } from '../js/util.js';
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const nf = n => Number(n).toLocaleString('en-GB');
+const FACETS = [
+  { key: 'year', label: 'Publication year', expr: "coalesce(CAST(year AS VARCHAR), 'No year')", order: "value = 'No year', value DESC" },
+  { key: 'type', label: 'Publication type', expr: 'type', order: 'n DESC' },
+  { key: 'publisher', label: 'Publisher', expr: 'publisher', order: 'n DESC' },
+  { key: 'source', label: 'PDF in repository', expr: 'source_repository', order: 'n DESC' },
+  { key: 'access', label: 'File access there', expr: "coalesce(file_access, 'Not supplied')", order: 'n DESC' },
+  { key: 'basis', label: 'Match', expr: 'basis', order: 'n DESC' },
+  { key: 'taverne', label: 'Taverne', expr: "CASE WHEN taverne THEN 'Taverne licence' ELSE 'other or none' END", order: 'n DESC' },
+];
+const state = { repo: '', chosen: {}, page: 0, seed: 1, total: 0 };
+let fillInfo, crisInfo, conn;
+
+async function ready() {
+  if (conn) return conn;
+  const { d, conn: c } = await db();
+  const urls = fillInfo.parts.map(p => new URL('../data/fill/' + p, import.meta.url).href);
+  for (const [i, u] of urls.entries()) await d.registerFileURL(`fill-${i}.parquet`, u, duckdb.DuckDBDataProtocol.HTTP, false);
+  await c.query(`CREATE VIEW fill AS SELECT * FROM read_parquet([${urls.map((_, i) => `'fill-${i}.parquet'`).join(',')}])`);
+  return (conn = c);
+}
+const plain = res => res.toArray().map(r => { const o = r.toJSON(); for (const k in o) if (typeof o[k] === 'bigint') o[k] = Number(o[k]); return o; });
+const instOf = repo => crisInfo.repositories.find(r => r.repository === repo)?.institution || repo;
+const recordUrl = (repo, rid) => { const r = crisInfo.repositories.find(x => x.repository === repo); return r?.url_prefix ? r.url_prefix + rid : null; };
+
+function where(except = null) {
+  const parts = [`repository = ${sqlStr(state.repo)}`];
+  for (const f of FACETS) if (f.key !== except && state.chosen[f.key]?.size) parts.push(`${f.expr} IN (${[...state.chosen[f.key]].map(sqlStr).join(',')})`);
+  return parts.join(' AND ');
+}
+
+async function init() {
+  [fillInfo, crisInfo] = await Promise.all([getJson(new URL('../data/fill/index.json', import.meta.url).href), crisIndexInfo()]);
+  $('#repo').innerHTML = '<option value="">Choose a repository…</option>' + fillInfo.repositories
+    .map(r => ({ ...r, name: instOf(r.repository) })).sort((a, b) => a.name.localeCompare(b.name))
+    .map(r => `<option value="${esc(r.repository)}">${esc(r.name)} · ${esc(r.repository)} (${nf(r.fillable)} to fill)</option>`).join('');
+  $('#index-info').textContent = `Index: ORI DuckLake snapshot ${fillInfo.snapshot}, built ${fillInfo.built}. Rule: ${fillInfo.rule}.`;
+  let last = ''; try { last = localStorage.getItem('durf-fulltext-repo') || ''; } catch { /* */ }
+  const q = new URLSearchParams(location.search).get('repository') || last;
+  if (q && fillInfo.repositories.some(r => r.repository === q)) { $('#repo').value = q; choose(q); }
+}
+
+async function choose(repo) {
+  state.repo = repo; state.chosen = {}; state.page = 0;
+  try { localStorage.setItem('durf-fulltext-repo', repo); } catch { /* */ }
+  for (const id of ['#summary', '#select', '#get']) $(id).hidden = !repo;
+  if (!repo) return;
+  const s = fillInfo.repositories.find(r => r.repository === repo);
+  $('#k-records').textContent = nf(s.records);
+  $('#k-gap').textContent = nf(s.without_pdf);
+  $('#k-gap-l').textContent = `without an institutional PDF (${Math.round(100 * s.without_pdf / s.records)}%)`;
+  $('#k-fill').textContent = nf(s.fillable);
+  $('#k-fill-l').textContent = `of those have a PDF in another repository (${(100 * s.fillable / Math.max(1, s.without_pdf)).toFixed(1)}%)`;
+  $('#k-open').textContent = nf(s.fillable_open);
+  const c = await ready();
+  const src = plain(await c.query(`SELECT source_repository AS r, count(DISTINCT rid) AS n FROM fill WHERE repository = ${sqlStr(repo)} GROUP BY 1 ORDER BY 2 DESC`));
+  const max = Math.max(1, ...src.map(x => x.n));
+  $('#sources').innerHTML = src.map(x => `<div class="row"><span>${esc(instOf(x.r))}</span><span class="track"><span class="fill" style="width:${Math.round(100 * x.n / max)}%"></span></span><span class="v">${nf(x.n)}</span></div>`).join('');
+  refresh();
+}
+
+async function refresh() {
+  const c = await ready();
+  const out = {};
+  for (const f of FACETS) out[f.key] = plain(await c.query(`SELECT ${f.expr} AS value, count(DISTINCT rid) AS n FROM fill WHERE ${where(f.key)} GROUP BY 1 ORDER BY ${f.order} LIMIT 300`));
+  $('#facets').innerHTML = FACETS.map(f => {
+    const picked = state.chosen[f.key] || new Set(), vals = out[f.key];
+    for (const v of picked) if (!vals.some(x => x.value === v)) vals.push({ value: v, n: 0 });
+    const label = v => f.key === 'source' ? `${instOf(v)}` : v;
+    return `<fieldset><legend>${esc(f.label)}</legend><div class="list">${vals.map(v => `<label class="${v.n ? '' : 'zero'}"><input type="checkbox" data-facet="${f.key}" value="${esc(v.value)}" ${picked.has(v.value) ? 'checked' : ''}><span>${esc(label(v.value))}</span><span class="n">${nf(v.n)}</span></label>`).join('')}</div></fieldset>`;
+  }).join('');
+  const t = plain(await c.query(`SELECT count(DISTINCT rid) AS n, count(*) AS pdfs FROM fill WHERE ${where()}`))[0];
+  state.total = t.n;
+  $('#sel-n').textContent = nf(t.n);
+  $('#sel-pdfs').textContent = t.pdfs > t.n ? `(${nf(t.pdfs)} PDFs: some publications are in several repositories)` : '';
+  state.page = 0;
+  list();
+}
+
+// one row per record: the first source, preferring open access files and DOI matches
+function rowsSql({ sample = 0, limit = 50, offset = 0 } = {}) {
+  return `WITH f AS (SELECT * FROM fill WHERE ${where()}),
+    pick AS (SELECT * FROM f QUALIFY row_number() OVER (PARTITION BY rid ORDER BY file_access = 'Open access' DESC, basis = 'DOI' DESC, source_repository) = 1)
+    SELECT * FROM pick ORDER BY ${sample ? `hash(rid || '${state.seed}')` : 'year DESC NULLS LAST, rid'} LIMIT ${sample || limit} OFFSET ${sample ? 0 : offset}`;
+}
+async function list() {
+  const c = await ready();
+  const sample = $('#sample-on').checked ? Math.max(1, Math.min(1000, +$('#sample-n').value || 10)) : 0;
+  const rows = plain(await c.query(rowsSql({ sample, offset: state.page * 50 })));
+  $('#list tbody').innerHTML = rows.map(r => {
+    const own = r.landing || recordUrl(r.repository, r.rid);
+    const src = recordUrl(r.source_repository, r.source_rid);
+    return `<tr><td>${own ? `<a href="${esc(own)}" target="_blank" rel="noopener">${esc(r.title || r.rid)}</a>` : esc(r.title || r.rid)}${r.doi ? `<br><span class="muted">doi ${esc(r.doi)}</span>` : ''}<br><span class="muted">${esc(r.type)}</span></td>
+      <td>${esc(r.year ?? '')}</td>
+      <td>${src ? `<a href="${esc(src)}" target="_blank" rel="noopener">${esc(instOf(r.source_repository))}</a>` : esc(instOf(r.source_repository))}</td>
+      <td><a href="${esc(r.pdf_url)}" target="_blank" rel="noopener">PDF</a> <span class="durf-tag" data-tone="${r.file_access === 'Open access' ? 'good' : 'warn'}">${esc(r.file_access || 'access not supplied')}</span>${r.licence ? `<br><span class="muted">${esc(r.licence)}</span>` : ''}</td>
+      <td>${esc(r.basis)}${r.doi_shared ? '<br><span class="durf-tag" data-tone="warn" title="Several of your records carry this DOI">DOI shared</span>' : ''}</td></tr>`;
+  }).join('');
+  const pages = Math.ceil(state.total / 50);
+  $('#page').textContent = sample ? `random test selection of ${rows.length}` : `page ${state.page + 1} of ${nf(pages)}`;
+  $('#prev').disabled = sample || state.page === 0;
+  $('#next').disabled = sample || state.page + 1 >= pages;
+  $('#dl-note').textContent = sample ? `the test selection of ${rows.length} records` : `all ${nf(state.total)} selected records`;
+}
+
+async function selectedRows() {
+  const c = await ready();
+  const sample = $('#sample-on').checked ? Math.max(1, Math.min(1000, +$('#sample-n').value || 10)) : 0;
+  return plain(await c.query(rowsSql({ sample, limit: 100000 })));
+}
+
+$('#repo').addEventListener('change', e => choose(e.target.value));
+$('#facets').addEventListener('change', e => {
+  const i = e.target.closest('input[data-facet]'); if (!i) return;
+  const set = state.chosen[i.dataset.facet] || (state.chosen[i.dataset.facet] = new Set());
+  if (i.checked) set.add(i.value); else set.delete(i.value);
+  refresh();
+});
+$('#clear').addEventListener('click', () => { state.chosen = {}; refresh(); });
+$('#sample-on').addEventListener('change', list);
+$('#sample-n').addEventListener('change', list);
+$('#sample-new').addEventListener('click', () => { state.seed++; $('#sample-on').checked = true; list(); });
+$('#prev').addEventListener('click', () => { state.page--; list(); });
+$('#next').addEventListener('click', () => { state.page++; list(); });
+
+$$('[data-dl]').forEach(b => b.addEventListener('click', async () => {
+  const rows = await selectedRows();
+  const items = rows.map(r => ({ ...r, file_name: `${r.repository}__${r.rid}__1.pdf`, url: r.pdf_url }));
+  const filters = Object.entries(state.chosen).filter(([, v]) => v.size).map(([k, v]) => `${k}: ${[...v].join(', ')}`).join('; ');
+  const label = `full text capture for ${state.repo}${filters ? ' · ' + filters : ''} · ${items.length} records${$('#sample-on').checked ? ' (random test selection)' : ''}`;
+  const name = `durf-fill-${state.repo}`;
+  if (b.dataset.dl === 'sh') download(name + '.sh', bashScript(items, label), 'text/x-shellscript');
+  if (b.dataset.dl === 'ps1') download(name + '.ps1', powershellScript(items, label), 'text/plain');
+  if (b.dataset.dl === 'csv') {
+    const cols = ['file_name', 'repository', 'rid', 'title', 'doi', 'year', 'type', 'publisher', 'basis', 'doi_shared', 'source_repository', 'source_rid', 'source_record', 'pdf_url', 'file_access', 'licence', 'taverne'];
+    const q = v => { const s = v == null ? '' : String(v); return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const data = items.map(r => ({ ...r, source_record: recordUrl(r.source_repository, r.source_rid) || '' }));
+    download(name + '.csv', '﻿' + [cols.join(','), ...data.map(r => cols.map(k => q(r[k])).join(','))].join('\r\n') + '\r\n', 'text/csv');
+  }
+}));
+
+init().catch(e => { $('#index-info').textContent = 'The index could not be loaded: ' + e.message; });
+</script>
+</body>
+</html>

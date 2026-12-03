@@ -309,8 +309,8 @@ function renderResult(it) {
             <td><span class="score">${Math.round(m.score * 100)}%</span><br><span class="muted">${esc(m.basis)}</span></td></tr>`).join('')}
         </tbody></table>` : `<p class="muted">${rc ? 'No match found.' : ''}</p>`}
         ${rc?.apc?.length ? `<h3 style="margin-top:1rem">OpenAPC</h3><p>${rc.apc.map(a => esc(`${a.institution} ${a.period}: € ${a.euro} (${a.publisher}${a.is_hybrid ? ', hybrid' : ''})`)).join('<br>')}</p>` : ''}
-        ${rc?.suggestions?.length ? rc.suggestions.map(s => `<div class="durf-callout" data-tone="good" style="margin-top:1rem">
-            <p><strong>Enrich ${link(s.url, 'the record in ' + (s.institution || s.repository))}</strong></p>
+        ${rc?.suggestions?.length ? rc.suggestions.map(s => `<div class="durf-callout" data-tone="${s.mismatch ? 'bad' : 'good'}" style="margin-top:1rem">
+            <p><strong>${s.mismatch ? 'Check before depositing in' : 'Enrich'} ${link(s.url, 'the record in ' + (s.institution || s.repository))}</strong></p>
             <ul>${s.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('') : ''}
         ${rc && !cris.length && rc.matches.length ? '<div class="durf-callout" data-tone="warn" style="margin-top:1rem"><p>Not found in the CRIS index: it may be missing from the repositories in the ORI DuckLake, or the title differs too much.</p></div>' : ''}
         ${rc?.notes?.length ? `<p class="muted" style="margin-top:.75rem">${rc.notes.map(esc).join('<br>')}</p>` : ''}

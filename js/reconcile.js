@@ -249,11 +249,13 @@ export async function reconcile(rec, opts, log = () => {}, known = null) {
     const info = await crisIndexInfo();
     const r = info.repositories.find(x => x.repository === known.repository) || {};
     const oai = (r.oai_prefix || '') + known.rid;
+    const knownLabel = known.files === 0 ? 'the record this PDF is meant for' : 'the record this PDF came from';
     const hit = out.matches.find(m => m.source === 'CRIS' && m.id === oai);
-    if (hit) { hit.basis = 'the record this PDF came from (also found by ' + hit.basis + ')'; hit.score = 1; hit.known = true; }
+    if (hit && known.files != null) hit.files = known.files;
+    if (hit) { hit.basis = knownLabel + ' (also found by ' + hit.basis + ')'; hit.score = 1; hit.known = true; }
     else out.matches.push({
       source: 'CRIS', id: oai, url: r.url_prefix ? r.url_prefix + known.rid : null, title: known.title, year: known.year, doi: known.doi,
-      repository: known.repository, institution: r.institution, ror: r.ror, files: 1, basis: 'the record this PDF came from', score: 1, known: true,
+      repository: known.repository, institution: r.institution, ror: r.ror, files: known.files ?? 1, basis: knownLabel, score: 1, known: true,
       lake_sql: `SELECT * FROM lake.cris.publications WHERE header.identifier = ${sqlStr(oai)};`,
     });
   }
@@ -270,6 +272,10 @@ function suggestions(rec, out) {
   const ids = out.matches.filter(m => m.source !== 'CRIS' && m.score >= ACCEPT).map(m => `${m.source} ${m.id}`);
   return out.matches.filter(m => m.source === 'CRIS' && m.score >= ACCEPT).map(m => {
     const s = [];
+    if (m.known && rec.title && m.title && titleSimilarity(rec.title, m.title) < 0.7) {
+      s.push(`Probably not this publication: the PDF is \u201c${rec.title}\u201d, the record \u201c${m.title}\u201d. Do not deposit it before checking.`);
+      return { record: m.id, url: m.url, repository: m.repository, institution: m.institution, items: s, mismatch: true };
+    }
     if (rec.title && m.title && titleKey(rec.title) !== titleKey(m.title)) s.push(`The title in the PDF differs from the record: “${rec.title}”. Check which one is right.`);
     if (!m.files) s.push('Add this PDF as full text: the record has no file (DURF theme 3).');
     if (!m.doi && normDoi(rec.doi)) s.push(`Add the DOI ${normDoi(rec.doi)}.`);
