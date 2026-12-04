@@ -1,0 +1,118 @@
+{
+ "source": "OpenAlex API (works by DOI, open access locations)",
+ "built": "2026-12-04",
+ "rule": "records without an institutional PDF, with a DOI; the best open access copy OpenAlex knows",
+ "files": [
+  "openalex.parquet"
+ ],
+ "repositories": [
+  {
+   "repository": "cris.maastrichtuniversity.nl",
+   "without_pdf_with_doi": 74108,
+   "open_copy": 52989,
+   "open_pdf": 42352
+  },
+  {
+   "repository": "pure.amsterdamumc.nl",
+   "without_pdf_with_doi": 85819,
+   "open_copy": 41679,
+   "open_pdf": 27569
+  },
+  {
+   "repository": "pure.buas.nl",
+   "without_pdf_with_doi": 792,
+   "open_copy": 335,
+   "open_pdf": 223
+  },
+  {
+   "repository": "pure.eur.nl",
+   "without_pdf_with_doi": 60198,
+   "open_copy": 31330,
+   "open_pdf": 18753
+  },
+  {
+   "repository": "pure.hva.nl",
+   "without_pdf_with_doi": 636,
+   "open_copy": 300,
+   "open_pdf": 161
+  },
+  {
+   "repository": "pure.knaw.nl",
+   "without_pdf_with_doi": 12926,
+   "open_copy": 7934,
+   "open_pdf": 5743
+  },
+  {
+   "repository": "pure.pthu.nl",
+   "without_pdf_with_doi": 78,
+   "open_copy": 53,
+   "open_pdf": 23
+  },
+  {
+   "repository": "pure.rug.nl",
+   "without_pdf_with_doi": 48520,
+   "open_copy": 17371,
+   "open_pdf": 10617
+  },
+  {
+   "repository": "pure.tue.nl",
+   "without_pdf_with_doi": 45934,
+   "open_copy": 14605,
+   "open_pdf": 9484
+  },
+  {
+   "repository": "pure.uva.nl",
+   "without_pdf_with_doi": 40383,
+   "open_copy": 14523,
+   "open_pdf": 10002
+  },
+  {
+   "repository": "pure.uvt.nl",
+   "without_pdf_with_doi": 10688,
+   "open_copy": 6322,
+   "open_pdf": 4223
+  },
+  {
+   "repository": "research-portal.uu.nl",
+   "without_pdf_with_doi": 22922,
+   "open_copy": 10357,
+   "open_pdf": 6726
+  },
+  {
+   "repository": "research.hanze.nl",
+   "without_pdf_with_doi": 1350,
+   "open_copy": 1033,
+   "open_pdf": 753
+  },
+  {
+   "repository": "research.ou.nl",
+   "without_pdf_with_doi": 5328,
+   "open_copy": 3942,
+   "open_pdf": 2852
+  },
+  {
+   "repository": "research.uvh.nl",
+   "without_pdf_with_doi": 760,
+   "open_copy": 559,
+   "open_pdf": 425
+  },
+  {
+   "repository": "research.vu.nl",
+   "without_pdf_with_doi": 69788,
+   "open_copy": 42107,
+   "open_pdf": 33308
+  },
+  {
+   "repository": "research.vumc.nl",
+   "without_pdf_with_doi": 61137,
+   "open_copy": 45405,
+   "open_pdf": 34749
+  },
+  {
+   "repository": "ris.utwente.nl",
+   "without_pdf_with_doi": 24145,
+   "open_copy": 7217,
+   "open_pdf": 4552
+  }
+ ]
+}

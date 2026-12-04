@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Full text capture · DURF</title>
-<meta name="description" content="Fill the records in your repository that have no PDF with the PDF a co-authoring institution already has in its repository.">
+<meta name="description" content="Fill the records in your repository that have no PDF: from co-authoring Dutch repositories, or from the open access copies OpenAlex and OpenAIRE know.">
 <link rel="stylesheet" href="https://durf-project.github.io/durf-design-system/lib/oat.min.css">
 <link rel="stylesheet" href="https://durf-project.github.io/durf-design-system/durf.css">
 <script src="https://durf-project.github.io/durf-design-system/durf-nav.js"></script>
@@ -15,6 +15,12 @@
   section.step > h2 .n { color: var(--muted-foreground); margin-right: .4rem; }
   .form-row { display: grid; grid-template-columns: 10rem 1fr; gap: .5rem 1rem; align-items: center; margin: .4rem 0; }
   @media (max-width: 40rem) { .form-row { grid-template-columns: 1fr; } }
+  .tabs { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 1px solid var(--border); margin: 1.25rem 0 0; }
+  .tabs button { border-radius: .5rem .5rem 0 0; border-bottom: none; }
+  .tabs button[aria-selected="true"] { background: var(--card); border-color: var(--border); font-weight: 700; }
+  .tabs button[aria-selected="false"] { background: transparent; border-color: transparent; color: var(--muted-foreground); }
+  .tabs small { display: block; font-weight: 400; color: var(--muted-foreground); font-size: .6875rem; }
+  .route-intro { margin: 1rem 0; }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; margin: 1rem 0; }
   .durf-kpi.gap { --kpi-color: var(--chart-bad); }
   .durf-kpi.fill { --kpi-color: var(--chart-good); }
@@ -40,6 +46,7 @@
   .toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }
   .muted { color: var(--muted-foreground); }
   ol.steps li { margin-bottom: .4rem; }
+  .tag-line { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .2rem; }
 </style>
 </head>
 <body>
@@ -49,7 +56,7 @@
     <div class="durf-page-head__inner">
       <div class="durf-page-head__text">
         <h1>Full text capture <span class="durf-tag" data-tone="draft">Proof of concept</span></h1>
-        <p class="byline">Fill the records in your repository that have no PDF with the PDF a co-authoring institution already has in its repository.</p>
+        <p class="byline">Fill the records in your repository that have no PDF: from co-authoring Dutch repositories, or from the open access copies OpenAlex and OpenAIRE know.</p>
         <div class="links"><a href="../">Metadata extractor</a><a href="./" aria-current="page">Full text capture</a><a href="https://durf-project.github.io/dashboards/03-full-text-capture.html">Theme 3 dashboard</a><a href="https://github.com/durf-project/metadata-extractor#full-text-capture">How it works</a></div>
       </div>
     </div>
@@ -58,56 +65,56 @@
 <div class="durf-colour-strip" aria-hidden="true"></div>
 
 <main class="durf-shell">
-  <div class="durf-callout">
-    <p><strong>The easiest gaps to fill.</strong> Many publications are written by researchers of several Dutch institutions. When your record holds only the metadata, a colleague institution may already have the PDF in its repository: checked, deposited and often open access. This page lists those records for your repository, from the harvest in the ORI DuckLake. It is the idea of section 2a of the <a href="https://github.com/durf-project/dashboards/blob/main/notebooks/03-full-text-capture/STORYBOARD-v1.1.1.md">theme 3 dashboard storyboard</a>.</p>
-  </div>
-
   <section class="step">
     <h2><span class="n">1</span>Your repository</h2>
     <div class="form-row"><label for="repo">Repository</label><select id="repo"><option value="">Choose a repository…</option></select></div>
-    <div id="summary" hidden>
-      <div class="kpis">
-        <div class="durf-kpi"><div class="value" id="k-records"></div><div class="label">records in your repository</div></div>
-        <div class="durf-kpi gap"><div class="value" id="k-gap"></div><div class="label" id="k-gap-l">without an institutional PDF</div></div>
-        <div class="durf-kpi fill"><div class="value" id="k-fill"></div><div class="label" id="k-fill-l">of those have a PDF in another repository</div></div>
-        <div class="durf-kpi fill"><div class="value" id="k-open"></div><div class="label">with an open access file there</div></div>
+  </section>
+
+  <div id="routes" hidden>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-route="cris" aria-selected="true">Dutch repositories<small>a co-author's institution has the PDF</small></button>
+      <button type="button" role="tab" data-route="openalex" aria-selected="false">OpenAlex<small>open access copies by DOI</small></button>
+      <button type="button" role="tab" data-route="openaire" aria-selected="false">OpenAIRE<small>open access copies by DOI, looked up live</small></button>
+    </div>
+    <div class="route-intro durf-callout" id="route-intro"></div>
+    <div class="kpis" id="kpis"></div>
+    <h3 id="bars-title"></h3>
+    <div class="bars" id="bars"></div>
+
+    <section class="step" id="select">
+      <h2><span class="n">2</span>Choose what to fill</h2>
+      <div class="facets" id="facets"></div>
+      <div class="selection-bar">
+        <span><span class="big" id="sel-n">0</span> records <span class="muted" id="sel-extra"></span></span>
+        <label style="display:flex;gap:.4rem;align-items:center;font-weight:400"><input type="checkbox" id="sample-on"> Test selection: a random <input type="number" id="sample-n" value="10" min="1" max="1000" style="width:4.5rem"></label>
+        <button type="button" class="outline small" id="sample-new">Another sample</button>
+        <button type="button" class="outline small" id="clear">Clear all filters</button>
+        <button type="button" id="lookup" hidden>Look up in OpenAIRE</button>
       </div>
-      <h3>Where the PDFs are</h3>
-      <div class="bars" id="sources"></div>
-    </div>
-  </section>
+      <p class="muted" id="lookup-status"></p>
+      <table class="list" id="list"><thead></thead><tbody></tbody></table>
+      <div class="toolbar">
+        <button type="button" class="outline small" id="prev">Previous</button><span class="muted" id="page"></span><button type="button" class="outline small" id="next">Next</button>
+      </div>
+    </section>
 
-  <section class="step" id="select" hidden>
-    <h2><span class="n">2</span>Choose what to fill</h2>
-    <div class="facets" id="facets"></div>
-    <div class="selection-bar">
-      <span><span class="big" id="sel-n">0</span> records <span class="muted" id="sel-pdfs"></span></span>
-      <label style="display:flex;gap:.4rem;align-items:center;font-weight:400"><input type="checkbox" id="sample-on"> Test selection: a random <input type="number" id="sample-n" value="10" min="1" max="1000" style="width:4.5rem"></label>
-      <button type="button" class="outline small" id="sample-new">Another sample</button>
-      <button type="button" class="outline small" id="clear">Clear all filters</button>
-    </div>
-    <table class="list" id="list"><thead><tr><th>Your record</th><th>Year</th><th>PDF in</th><th>File</th><th>Match</th></tr></thead><tbody></tbody></table>
-    <div class="toolbar">
-      <button type="button" class="outline small" id="prev">Previous</button><span class="muted" id="page"></span><button type="button" class="outline small" id="next">Next</button>
-    </div>
-  </section>
-
-  <section class="step" id="get" hidden>
-    <h2><span class="n">3</span>Get the PDFs and fill your records</h2>
-    <div class="toolbar">
-      <button type="button" data-dl="csv">Records you can fill (CSV)</button>
-      <button type="button" class="outline" data-dl="sh">Download script (macOS / Linux)</button>
-      <button type="button" class="outline" data-dl="ps1">Download script (Windows)</button>
-      <span class="muted" id="dl-note"></span>
-    </div>
-    <ol class="steps">
-      <li><strong>Download</strong> the PDFs with the script. It names each file after <em>your</em> record: <code>repository__record__1.pdf</code>.</li>
-      <li><strong>Check that it is the same publication and version.</strong> Drop the PDFs in the <a href="../">metadata extractor</a>: it recognises your record from the file name and shows whether the title, authors and DOI in the PDF match it. Matches on title, year and authors (no DOI) need this check most.</li>
-      <li><strong>Check the rights</strong> before you deposit: the access label, the licence (CC BY, Taverne, …) and any embargo of the file in the other repository. An embargoed file is listed, but deposit it only after the embargo ends, with the same embargo.</li>
-      <li><strong>Deposit</strong> the PDF in your record, with the same access and licence.</li>
-    </ol>
-    <p class="muted">The list is a starting point. The page does not retrieve or verify the files, and a PDF in another repository may be a different version than your record describes.</p>
-  </section>
+    <section class="step" id="get">
+      <h2><span class="n">3</span>Get the PDFs and fill your records</h2>
+      <div class="toolbar">
+        <button type="button" data-dl="csv">Records you can fill (CSV)</button>
+        <button type="button" class="outline" data-dl="sh">Download script (macOS / Linux)</button>
+        <button type="button" class="outline" data-dl="ps1">Download script (Windows)</button>
+        <span class="muted" id="dl-note"></span>
+      </div>
+      <ol class="steps">
+        <li><strong>Download</strong> the PDFs with the script. It names each file after <em>your</em> record: <code>repository__record__1.pdf</code>. Links that are landing pages rather than PDFs are in the CSV, not in the script.</li>
+        <li><strong>Check that it is the same publication and version.</strong> Drop the PDFs in the <a href="../">metadata extractor</a>: it recognises your record from the file name and warns when the PDF is another publication.</li>
+        <li><strong>Check the rights</strong> before you deposit: the version (published, accepted or submitted) and the licence. A CC licence allows it; an accepted manuscript usually can go in with an embargo or under Taverne; a free-to-read copy without a licence (bronze) usually cannot. Keep any embargo.</li>
+        <li><strong>Deposit</strong> the PDF in your record, with the right access and licence.</li>
+      </ol>
+      <p class="muted">The lists are a starting point: the page does not retrieve or verify the files.</p>
+    </section>
+  </div>
 
   <p class="muted" id="index-info"></p>
 </main>
@@ -119,147 +126,275 @@ import { bashScript, powershellScript } from '../js/repo.js';
 import { esc, download, getJson } from '../js/util.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const nf = n => Number(n).toLocaleString('en-GB');
-const FACETS = [
-  { key: 'year', label: 'Publication year', expr: "coalesce(CAST(year AS VARCHAR), 'No year')", order: "value = 'No year', value DESC" },
-  { key: 'type', label: 'Publication type', expr: 'type', order: 'n DESC' },
-  { key: 'publisher', label: 'Publisher', expr: 'publisher', order: 'n DESC' },
-  { key: 'source', label: 'PDF in repository', expr: 'source_repository', order: 'n DESC' },
-  { key: 'access', label: 'File access there', expr: "coalesce(file_access, 'Not supplied')", order: 'n DESC' },
-  { key: 'basis', label: 'Match', expr: 'basis', order: 'n DESC' },
-  { key: 'taverne', label: 'Taverne', expr: "CASE WHEN taverne THEN 'Taverne licence' ELSE 'other or none' END", order: 'n DESC' },
-];
-const state = { repo: '', chosen: {}, page: 0, seed: 1, total: 0 };
-let fillInfo, crisInfo, conn;
+const nf = n => Number(n ?? 0).toLocaleString('en-GB');
+const pct = (a, b) => b ? (100 * a / b).toFixed(1) + '%' : '–';
+let crisInfo, fillInfo, oaInfo, policy, conn;
+let repo = '', route = 'cris';
+const looksPdf = u => /\.pdf($|[?#])|\/files\/|\/bitstream\/|\/download|type=printable|\/pdf\//i.test(u || '');
+
+const instOf = r => crisInfo.repositories.find(x => x.repository === r)?.institution || r;
+const recordUrl = (r, rid) => { const x = crisInfo.repositories.find(y => y.repository === r); return x?.url_prefix ? x.url_prefix + rid : null; };
+const ownHost = (r, url) => { const h = (String(url || '').match(/^https?:\/\/([^/?#]+)/i) || [])[1]?.toLowerCase() || ''; return !!h && (h === r || (policy.institutional_domains[r] || []).some(d => h === d || h.endsWith('.' + d))); };
+const plain = res => res.toArray().map(r => { const o = r.toJSON(); for (const k in o) if (typeof o[k] === 'bigint') o[k] = Number(o[k]); return o; });
 
 async function ready() {
   if (conn) return conn;
   const { d, conn: c } = await db();
-  const urls = fillInfo.parts.map(p => new URL('../data/fill/' + p, import.meta.url).href);
-  for (const [i, u] of urls.entries()) await d.registerFileURL(`fill-${i}.parquet`, u, duckdb.DuckDBDataProtocol.HTTP, false);
-  await c.query(`CREATE VIEW fill AS SELECT * FROM read_parquet([${urls.map((_, i) => `'fill-${i}.parquet'`).join(',')}])`);
+  const views = { fill: fillInfo.parts.map(p => '../data/fill/' + p), oa: oaInfo.files.map(p => '../data/oa/' + p), gaps: ['../data/gaps/gaps.parquet'] };
+  for (const [v, files] of Object.entries(views)) {
+    const urls = files.map(f => new URL(f, import.meta.url).href);
+    for (const [i, u] of urls.entries()) await d.registerFileURL(`${v}-${i}.parquet`, u, duckdb.DuckDBDataProtocol.HTTP, false);
+    await c.query(`CREATE OR REPLACE VIEW ${v} AS SELECT * FROM read_parquet([${urls.map((_, i) => `'${v}-${i}.parquet'`).join(',')}])`);
+  }
   return (conn = c);
 }
-const plain = res => res.toArray().map(r => { const o = r.toJSON(); for (const k in o) if (typeof o[k] === 'bigint') o[k] = Number(o[k]); return o; });
-const instOf = repo => crisInfo.repositories.find(r => r.repository === repo)?.institution || repo;
-const recordUrl = (repo, rid) => { const r = crisInfo.repositories.find(x => x.repository === repo); return r?.url_prefix ? r.url_prefix + rid : null; };
 
+/* ------------------------------------------------------------ the three routes */
+const YEAR = { key: 'year', label: 'Publication year', expr: "coalesce(CAST(year AS VARCHAR), 'No year')", order: "value = 'No year', value DESC" };
+const TYPE = { key: 'type', label: 'Publication type', expr: 'type', order: 'n DESC' };
+const PUBL = { key: 'publisher', label: 'Publisher', expr: 'publisher', order: 'n DESC' };
+const rightsTag = r => {
+  const lic = (r.licence || '').toLowerCase();
+  if (lic.startsWith('cc')) return ['good', lic.toUpperCase().replace(/-/g, ' ')];
+  if (r.version === 'acceptedVersion') return ['warn', 'accepted manuscript'];
+  if (r.oa_status === 'bronze' || lic === 'no licence') return ['bad', 'no licence: check'];
+  return ['warn', lic || 'check rights'];
+};
+const ROUTES = {
+  cris: {
+    view: 'fill',
+    intro: `<p><strong>The easiest gaps to fill.</strong> Many publications are written by researchers of several Dutch institutions. When your record holds only the metadata, a colleague institution may already have the PDF in its repository: checked, deposited and often open access. Same publication: the same DOI, or the same title, year and authors. Section 2a of the <a href="https://github.com/durf-project/dashboards/blob/main/notebooks/03-full-text-capture/STORYBOARD-v1.1.1.md">theme 3 dashboard storyboard</a>.</p>`,
+    kpis: s => { const f = fillInfo.repositories.find(r => r.repository === repo); return [
+      ['', nf(f.records), 'records in your repository'], ['gap', nf(f.without_pdf), `without an institutional PDF (${pct(f.without_pdf, f.records)})`],
+      ['fill', nf(f.fillable), `of those have a PDF in another Dutch repository (${pct(f.fillable, f.without_pdf)})`], ['fill', nf(f.fillable_open), 'with an open access file there']]; },
+    barsTitle: 'Where the PDFs are', bars: 'source_repository', barLabel: instOf,
+    facets: [YEAR, TYPE, PUBL, { key: 'source', label: 'PDF in repository', expr: 'source_repository', order: 'n DESC', show: instOf },
+      { key: 'access', label: 'File access there', expr: "coalesce(file_access, 'Not supplied')", order: 'n DESC' },
+      { key: 'basis', label: 'Match', expr: 'basis', order: 'n DESC' },
+      { key: 'taverne', label: 'Taverne', expr: "CASE WHEN taverne THEN 'Taverne licence' ELSE 'other or none' END", order: 'n DESC' }],
+    pick: "file_access = 'Open access' DESC, basis = 'DOI' DESC, source_repository",
+    head: '<tr><th>Your record</th><th>Year</th><th>PDF in</th><th>File</th><th>Match</th></tr>',
+    row: r => { const src = recordUrl(r.source_repository, r.source_rid); return `<tr><td>${ownLink(r)}</td><td>${esc(r.year ?? '')}</td>
+      <td>${src ? `<a href="${esc(src)}" target="_blank" rel="noopener">${esc(instOf(r.source_repository))}</a>` : esc(instOf(r.source_repository))}</td>
+      <td><a href="${esc(r.pdf_url)}" target="_blank" rel="noopener">PDF</a> <span class="durf-tag" data-tone="${r.file_access === 'Open access' ? 'good' : 'warn'}">${esc(r.file_access || 'access not supplied')}</span>${r.licence ? `<br><span class="muted">${esc(r.licence)}</span>` : ''}</td>
+      <td>${esc(r.basis)}${r.doi_shared ? '<br><span class="durf-tag" data-tone="warn">DOI shared</span>' : ''}</td></tr>`; },
+    url: r => r.pdf_url,
+    csv: ['file_name', 'repository', 'rid', 'title', 'doi', 'year', 'type', 'publisher', 'basis', 'doi_shared', 'source_repository', 'source_rid', 'source_record', 'pdf_url', 'file_access', 'licence', 'taverne'],
+    extra: r => ({ source_record: recordUrl(r.source_repository, r.source_rid) || '' }),
+  },
+  openalex: {
+    view: 'oa',
+    intro: `<p><strong>Open access copies elsewhere.</strong> For your records without a PDF that have a DOI, OpenAlex lists where the publication is open: at the publisher (gold, hybrid, bronze) or in a repository anywhere in the world (green). The page shows the best copy per record: a PDF before a landing page, the published version before the accepted manuscript, a CC licence before none. Looked up for all Dutch repositories via the OpenAlex API (the DuckLake table <code>openalex.works</code> is too large to scan per DOI); the OpenAlex ID links to the DuckLake.</p>`,
+    kpis: () => { const o = oaInfo.repositories.find(r => r.repository === repo) || {}; const f = fillInfo.repositories.find(r => r.repository === repo); return [
+      ['gap', nf(f.without_pdf), 'records without an institutional PDF'], ['', nf(o.without_pdf_with_doi), `of those with a DOI (${pct(o.without_pdf_with_doi, f.without_pdf)})`],
+      ['fill', nf(o.open_copy), `with an open access copy in OpenAlex (${pct(o.open_copy, o.without_pdf_with_doi)})`], ['fill', nf(o.open_pdf), 'with a direct PDF link']]; },
+    barsTitle: 'Where the copies are (top 15)', bars: 'host', barLabel: x => x, barLimit: 15,
+    facets: [YEAR, TYPE, PUBL,
+      { key: 'oa_status', label: 'Open access status', expr: 'oa_status', order: 'n DESC' },
+      { key: 'version', label: 'Version', expr: 'version', order: 'n DESC' },
+      { key: 'licence', label: 'Licence', expr: 'licence', order: 'n DESC' },
+      { key: 'host_type', label: 'Hosted by', expr: "CASE host_type WHEN 'journal' THEN 'Publisher (journal)' WHEN 'repository' THEN 'Repository' ELSE host_type END", order: 'n DESC' },
+      { key: 'is_pdf', label: 'Link', expr: "CASE WHEN is_pdf THEN 'PDF' ELSE 'Landing page only' END", order: 'n DESC' },
+      { key: 'own', label: 'Copy in your own repository?', expr: "CASE WHEN own_repository THEN 'Yes: check your harvest' ELSE 'No' END", order: 'n DESC' }],
+    pick: 'is_pdf DESC',
+    head: '<tr><th>Your record</th><th>Year</th><th>Copy</th><th>Rights</th><th>OpenAlex</th></tr>',
+    row: r => { const [tone, label] = rightsTag(r); return `<tr><td>${ownLink(r)}</td><td>${esc(r.year ?? '')}</td>
+      <td><a href="${esc(r.url)}" target="_blank" rel="noopener">${r.is_pdf ? 'PDF' : 'Landing page'}</a> at ${esc(r.host)} <span class="muted">(${esc(r.host_type)})</span>${r.copies > 1 ? `<br><span class="muted">${r.copies} open copies</span>` : ''}${r.own_repository ? '<br><span class="durf-tag" data-tone="warn">in your own repository</span>' : ''}</td>
+      <td><div class="tag-line"><span class="durf-tag" data-tone="${tone}">${esc(label)}</span><span class="durf-tag">${esc(r.version.replace('Version', ''))}</span><span class="durf-tag">${esc(r.oa_status)}</span></div></td>
+      <td>${r.openalex ? `<a href="${esc(r.openalex)}" target="_blank" rel="noopener">${esc(r.openalex.replace('https://openalex.org/', ''))}</a>` : ''}</td></tr>`; },
+    url: r => r.pdf_url,
+    csv: ['file_name', 'repository', 'rid', 'title', 'doi', 'year', 'type', 'publisher', 'openalex', 'oa_status', 'url', 'is_pdf', 'host', 'host_type', 'version', 'licence', 'copies', 'own_repository', 'doi_shared'],
+    extra: () => ({}),
+  },
+  openaire: {
+    view: 'gaps', live: true,
+    intro: `<p><strong>Looked up live in the OpenAIRE Graph.</strong> OpenAIRE knows the open access instances of a publication from repositories and publishers, with their access rights and licences. Its API takes 10 DOIs per request and limits how many requests a page may make, so this route looks up a selection: choose with the facets, take a test selection of up to 200 records, and click <em>Look up in OpenAIRE</em>. Links may be landing pages rather than PDFs.</p>`,
+    kpis: () => { const o = oaInfo.repositories.find(r => r.repository === repo) || {}; const f = fillInfo.repositories.find(r => r.repository === repo);
+      const found = [...LIVE.values()].filter(x => x.repository === repo); return [
+      ['gap', nf(f.without_pdf), 'records without an institutional PDF'], ['', nf(o.without_pdf_with_doi), 'of those with a DOI'],
+      ['', nf(found.length), 'looked up in OpenAIRE in this session'], ['fill', nf(found.filter(x => x.open.length).length), 'with an open access instance']]; },
+    barsTitle: '', bars: null,
+    facets: [YEAR, TYPE, PUBL],
+    pick: 'rid',
+    head: '<tr><th>Your record</th><th>Year</th><th>Open access instances in OpenAIRE</th><th>OpenAIRE</th></tr>',
+    row: r => { const x = LIVE.get(r.doi); const own = recordUrl(r.repository, r.rid);
+      const title = x?.title || r.doi;
+      const inst = !x ? '<span class="muted">not looked up yet</span>' : x.error ? `<span class="durf-tag" data-tone="bad">${esc(x.error)}</span>` : !x.found ? '<span class="muted">not in OpenAIRE</span>' : !x.open.length ? '<span class="muted">no open access instance</span>' :
+        x.open.map(i => `<div><a href="${esc(i.url)}" target="_blank" rel="noopener">${looksPdf(i.url) ? 'PDF' : 'link'}</a> ${esc(i.host || '')} <span class="muted">via ${esc(i.from || '')}</span> ${i.licence ? `<span class="durf-tag">${esc(i.licence)}</span>` : ''}${ownHost(repo, i.url) ? ' <span class="durf-tag" data-tone="warn">your own repository</span>' : ''}</div>`).join('');
+      return `<tr><td>${own ? `<a href="${esc(own)}" target="_blank" rel="noopener">${esc(title)}</a>` : esc(title)}<br><span class="muted">doi ${esc(r.doi)} · ${esc(r.type)}</span></td><td>${esc(r.year ?? '')}</td><td>${inst}</td>
+        <td>${x?.id ? `<a href="https://explore.openaire.eu/search/result?id=${encodeURIComponent(x.id)}" target="_blank" rel="noopener">record</a>` : ''}</td></tr>`; },
+    url: r => (LIVE.get(r.doi)?.open || []).map(i => i.url).find(looksPdf),
+    csv: ['file_name', 'repository', 'rid', 'title', 'doi', 'year', 'type', 'publisher', 'openaire', 'url', 'host', 'collected_from', 'licence', 'all_open_links'],
+    extra: r => { const x = LIVE.get(r.doi) || {}; const i = (x.open || []).find(j => looksPdf(j.url)) || (x.open || [])[0] || {};
+      return { title: x.title || '', openaire: x.id || '', url: i.url || '', host: i.host || '', collected_from: i.from || '', licence: i.licence || '', all_open_links: (x.open || []).map(j => j.url).join(' ') }; },
+  },
+};
+const ownLink = r => { const u = r.record_url || r.landing || recordUrl(r.repository, r.rid); const t = esc(r.title || r.rid);
+  return `${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>` : t}${r.doi ? `<br><span class="muted">doi ${esc(r.doi)}</span>` : ''}<br><span class="muted">${esc(r.type)}</span>`; };
+
+const STATE = Object.fromEntries(Object.keys(ROUTES).map(k => [k, { chosen: {}, page: 0, seed: 1, total: 0 }]));
+const LIVE = new Map();   // DOI -> OpenAIRE result, for this session
+
+/* ------------------------------------------------------------ queries */
 function where(except = null) {
-  const parts = [`repository = ${sqlStr(state.repo)}`];
-  for (const f of FACETS) if (f.key !== except && state.chosen[f.key]?.size) parts.push(`${f.expr} IN (${[...state.chosen[f.key]].map(sqlStr).join(',')})`);
+  const R = ROUTES[route], st = STATE[route];
+  const parts = [`repository = ${sqlStr(repo)}`];
+  for (const f of R.facets) if (f.key !== except && st.chosen[f.key]?.size) parts.push(`${f.expr} IN (${[...st.chosen[f.key]].map(sqlStr).join(',')})`);
   return parts.join(' AND ');
 }
-
-async function init() {
-  [fillInfo, crisInfo] = await Promise.all([getJson(new URL('../data/fill/index.json', import.meta.url).href), crisIndexInfo()]);
-  $('#repo').innerHTML = '<option value="">Choose a repository…</option>' + fillInfo.repositories
-    .map(r => ({ ...r, name: instOf(r.repository) })).sort((a, b) => a.name.localeCompare(b.name))
-    .map(r => `<option value="${esc(r.repository)}">${esc(r.name)} · ${esc(r.repository)} (${nf(r.fillable)} to fill)</option>`).join('');
-  $('#index-info').textContent = `Index: ORI DuckLake snapshot ${fillInfo.snapshot}, built ${fillInfo.built}. Rule: ${fillInfo.rule}.`;
-  let last = ''; try { last = localStorage.getItem('durf-fulltext-repo') || ''; } catch { /* */ }
-  const q = new URLSearchParams(location.search).get('repository') || last;
-  if (q && fillInfo.repositories.some(r => r.repository === q)) { $('#repo').value = q; choose(q); }
+function sampleSize() { return $('#sample-on').checked ? Math.max(1, Math.min(ROUTES[route].live ? 200 : 1000, +$('#sample-n').value || 10)) : 0; }
+function rowsSql({ sample = 0, limit = 50, offset = 0 } = {}) {
+  const R = ROUTES[route];
+  return `WITH f AS (SELECT * FROM ${R.view} WHERE ${where()}),
+    pick AS (SELECT * FROM f QUALIFY row_number() OVER (PARTITION BY rid ORDER BY ${R.pick}) = 1)
+    SELECT * FROM pick ORDER BY ${sample ? `hash(rid || '${STATE[route].seed}')` : 'year DESC NULLS LAST, rid'} LIMIT ${sample || limit} OFFSET ${sample ? 0 : offset}`;
 }
 
-async function choose(repo) {
-  state.repo = repo; state.chosen = {}; state.page = 0;
-  try { localStorage.setItem('durf-fulltext-repo', repo); } catch { /* */ }
-  for (const id of ['#summary', '#select', '#get']) $(id).hidden = !repo;
-  if (!repo) return;
-  const s = fillInfo.repositories.find(r => r.repository === repo);
-  $('#k-records').textContent = nf(s.records);
-  $('#k-gap').textContent = nf(s.without_pdf);
-  $('#k-gap-l').textContent = `without an institutional PDF (${Math.round(100 * s.without_pdf / s.records)}%)`;
-  $('#k-fill').textContent = nf(s.fillable);
-  $('#k-fill-l').textContent = `of those have a PDF in another repository (${(100 * s.fillable / Math.max(1, s.without_pdf)).toFixed(1)}%)`;
-  $('#k-open').textContent = nf(s.fillable_open);
+/* ------------------------------------------------------------ rendering */
+async function showRoute() {
+  const R = ROUTES[route];
+  $$('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.route === route)));
+  $('#route-intro').innerHTML = R.intro;
+  renderKpis();
+  $('#lookup').hidden = !R.live;
+  $('#sample-on').checked = !!R.live || $('#sample-on').checked;
+  if (R.live && +$('#sample-n').value > 200) $('#sample-n').value = 200;
+  $('#list thead').innerHTML = R.head;
+  $('#bars-title').textContent = R.barsTitle;
+  $('#bars').innerHTML = '';
   const c = await ready();
-  const src = plain(await c.query(`SELECT source_repository AS r, count(DISTINCT rid) AS n FROM fill WHERE repository = ${sqlStr(repo)} GROUP BY 1 ORDER BY 2 DESC`));
-  const max = Math.max(1, ...src.map(x => x.n));
-  $('#sources').innerHTML = src.map(x => `<div class="row"><span>${esc(instOf(x.r))}</span><span class="track"><span class="fill" style="width:${Math.round(100 * x.n / max)}%"></span></span><span class="v">${nf(x.n)}</span></div>`).join('');
+  if (R.bars) {
+    const rows = plain(await c.query(`SELECT ${R.bars} AS b, count(DISTINCT rid) AS n FROM ${R.view} WHERE repository = ${sqlStr(repo)} GROUP BY 1 ORDER BY 2 DESC LIMIT ${R.barLimit || 50}`));
+    const max = Math.max(1, ...rows.map(x => x.n));
+    $('#bars').innerHTML = rows.map(x => `<div class="row"><span>${esc(R.barLabel(x.b))}</span><span class="track"><span class="fill" style="width:${Math.round(100 * x.n / max)}%"></span></span><span class="v">${nf(x.n)}</span></div>`).join('');
+  }
   refresh();
+}
+function renderKpis() {
+  $('#kpis').innerHTML = ROUTES[route].kpis().map(([cls, v, l]) => `<div class="durf-kpi ${cls}"><div class="value">${v}</div><div class="label">${esc(l)}</div></div>`).join('');
 }
 
 async function refresh() {
-  const c = await ready();
+  const R = ROUTES[route], st = STATE[route], c = await ready();
   const out = {};
-  for (const f of FACETS) out[f.key] = plain(await c.query(`SELECT ${f.expr} AS value, count(DISTINCT rid) AS n FROM fill WHERE ${where(f.key)} GROUP BY 1 ORDER BY ${f.order} LIMIT 300`));
-  $('#facets').innerHTML = FACETS.map(f => {
-    const picked = state.chosen[f.key] || new Set(), vals = out[f.key];
+  for (const f of R.facets) out[f.key] = plain(await c.query(`SELECT ${f.expr} AS value, count(DISTINCT rid) AS n FROM ${R.view} WHERE ${where(f.key)} GROUP BY 1 ORDER BY ${f.order} LIMIT 300`));
+  $('#facets').innerHTML = R.facets.map(f => {
+    const picked = st.chosen[f.key] || new Set(), vals = out[f.key];
     for (const v of picked) if (!vals.some(x => x.value === v)) vals.push({ value: v, n: 0 });
-    const label = v => f.key === 'source' ? `${instOf(v)}` : v;
-    return `<fieldset><legend>${esc(f.label)}</legend><div class="list">${vals.map(v => `<label class="${v.n ? '' : 'zero'}"><input type="checkbox" data-facet="${f.key}" value="${esc(v.value)}" ${picked.has(v.value) ? 'checked' : ''}><span>${esc(label(v.value))}</span><span class="n">${nf(v.n)}</span></label>`).join('')}</div></fieldset>`;
+    return `<fieldset><legend>${esc(f.label)}</legend><div class="list">${vals.map(v => `<label class="${v.n ? '' : 'zero'}"><input type="checkbox" data-facet="${f.key}" value="${esc(v.value)}" ${picked.has(v.value) ? 'checked' : ''}><span>${esc(f.show ? f.show(v.value) : v.value)}</span><span class="n">${nf(v.n)}</span></label>`).join('')}</div></fieldset>`;
   }).join('');
-  const t = plain(await c.query(`SELECT count(DISTINCT rid) AS n, count(*) AS pdfs FROM fill WHERE ${where()}`))[0];
-  state.total = t.n;
+  const t = plain(await c.query(`SELECT count(DISTINCT rid) AS n, count(*) AS m FROM ${R.view} WHERE ${where()}`))[0];
+  st.total = t.n;
   $('#sel-n').textContent = nf(t.n);
-  $('#sel-pdfs').textContent = t.pdfs > t.n ? `(${nf(t.pdfs)} PDFs: some publications are in several repositories)` : '';
-  state.page = 0;
+  $('#sel-extra').textContent = route === 'cris' && t.m > t.n ? `(${nf(t.m)} PDFs: some publications are in several repositories)` : '';
+  st.page = 0;
   list();
 }
 
-// one row per record: the first source, preferring open access files and DOI matches
-function rowsSql({ sample = 0, limit = 50, offset = 0 } = {}) {
-  return `WITH f AS (SELECT * FROM fill WHERE ${where()}),
-    pick AS (SELECT * FROM f QUALIFY row_number() OVER (PARTITION BY rid ORDER BY file_access = 'Open access' DESC, basis = 'DOI' DESC, source_repository) = 1)
-    SELECT * FROM pick ORDER BY ${sample ? `hash(rid || '${state.seed}')` : 'year DESC NULLS LAST, rid'} LIMIT ${sample || limit} OFFSET ${sample ? 0 : offset}`;
-}
+let shown = [];
 async function list() {
-  const c = await ready();
-  const sample = $('#sample-on').checked ? Math.max(1, Math.min(1000, +$('#sample-n').value || 10)) : 0;
-  const rows = plain(await c.query(rowsSql({ sample, offset: state.page * 50 })));
-  $('#list tbody').innerHTML = rows.map(r => {
-    const own = r.landing || recordUrl(r.repository, r.rid);
-    const src = recordUrl(r.source_repository, r.source_rid);
-    return `<tr><td>${own ? `<a href="${esc(own)}" target="_blank" rel="noopener">${esc(r.title || r.rid)}</a>` : esc(r.title || r.rid)}${r.doi ? `<br><span class="muted">doi ${esc(r.doi)}</span>` : ''}<br><span class="muted">${esc(r.type)}</span></td>
-      <td>${esc(r.year ?? '')}</td>
-      <td>${src ? `<a href="${esc(src)}" target="_blank" rel="noopener">${esc(instOf(r.source_repository))}</a>` : esc(instOf(r.source_repository))}</td>
-      <td><a href="${esc(r.pdf_url)}" target="_blank" rel="noopener">PDF</a> <span class="durf-tag" data-tone="${r.file_access === 'Open access' ? 'good' : 'warn'}">${esc(r.file_access || 'access not supplied')}</span>${r.licence ? `<br><span class="muted">${esc(r.licence)}</span>` : ''}</td>
-      <td>${esc(r.basis)}${r.doi_shared ? '<br><span class="durf-tag" data-tone="warn" title="Several of your records carry this DOI">DOI shared</span>' : ''}</td></tr>`;
-  }).join('');
-  const pages = Math.ceil(state.total / 50);
-  $('#page').textContent = sample ? `random test selection of ${rows.length}` : `page ${state.page + 1} of ${nf(pages)}`;
-  $('#prev').disabled = sample || state.page === 0;
-  $('#next').disabled = sample || state.page + 1 >= pages;
-  $('#dl-note').textContent = sample ? `the test selection of ${rows.length} records` : `all ${nf(state.total)} selected records`;
+  const R = ROUTES[route], st = STATE[route], c = await ready();
+  const sample = sampleSize();
+  shown = plain(await c.query(rowsSql({ sample, offset: st.page * 50 })));
+  $('#list tbody').innerHTML = shown.map(R.row).join('');
+  const pages = Math.ceil(st.total / 50);
+  $('#page').textContent = sample ? `random test selection of ${shown.length}` : `page ${st.page + 1} of ${nf(pages)}`;
+  $('#prev').disabled = !!sample || st.page === 0;
+  $('#next').disabled = !!sample || st.page + 1 >= pages;
+  $('#dl-note').textContent = R.live ? `the ${shown.length} records shown, with what OpenAIRE returned` : sample ? `the test selection of ${shown.length} records` : `all ${nf(st.total)} selected records`;
 }
 
-async function selectedRows() {
-  const c = await ready();
-  const sample = $('#sample-on').checked ? Math.max(1, Math.min(1000, +$('#sample-n').value || 10)) : 0;
-  return plain(await c.query(rowsSql({ sample, limit: 100000 })));
+/* ------------------------------------------------------------ OpenAIRE, live */
+async function lookupOpenAire() {
+  const todo = shown.filter(r => !LIVE.has(r.doi) || LIVE.get(r.doi).error);
+  const btn = $('#lookup');
+  btn.disabled = true;
+  for (let i = 0; i < todo.length; i += 10) {
+    const batch = todo.slice(i, i + 10);
+    $('#lookup-status').textContent = `Looking up ${Math.min(i + 10, todo.length)} of ${todo.length} in OpenAIRE…`;
+    try {
+      const url = 'https://api.openaire.eu/graph/v2/researchProducts?pageSize=50&pid=' + batch.map(r => encodeURIComponent(r.doi)).join(',');
+      const res = await fetch(url, { signal: AbortSignal.timeout(60000) });
+      if (res.status === 429) throw new Error('OpenAIRE asks to slow down; try again in a while');
+      if (!res.ok) throw new Error('OpenAIRE ' + res.status);
+      const data = await res.json();
+      for (const r of batch) {
+        const p = (data.results || []).find(x => (x.pids || []).some(y => y.scheme === 'doi' && y.value.toLowerCase() === r.doi) || (x.instances || []).some(ins => (ins.pids || []).concat(ins.alternateIdentifiers || []).some(y => y.scheme === 'doi' && y.value.toLowerCase() === r.doi)));
+        const open = !p ? [] : (p.instances || []).filter(ins => ins.accessRight?.code === 'c_abf2' || /open/i.test(ins.accessRight?.label || ''))
+          .flatMap(ins => (ins.urls || []).map(u => ({ url: u, host: ins.hostedBy?.value, from: ins.collectedFrom?.value, licence: ins.license || '' })))
+          .filter((x, k, a) => a.findIndex(y => y.url === x.url) === k).sort((a, b) => looksPdf(b.url) - looksPdf(a.url));
+        LIVE.set(r.doi, { repository: repo, found: !!p, id: p?.id, title: p?.mainTitle, open });
+      }
+    } catch (e) {
+      for (const r of batch) LIVE.set(r.doi, { repository: repo, error: e.message, open: [] });
+      if (/slow down/.test(e.message)) break;
+    }
+    $('#list tbody').innerHTML = shown.map(ROUTES.openaire.row).join('');
+    await new Promise(r => setTimeout(r, 1100));   // stay well within OpenAIRE's rate limit
+  }
+  const looked = shown.filter(r => LIVE.has(r.doi)), open = looked.filter(r => LIVE.get(r.doi).open.length);
+  $('#lookup-status').textContent = `${open.length} of ${looked.length} records shown have an open access instance in OpenAIRE.`;
+  btn.disabled = false;
+  renderKpis();
 }
 
+/* ------------------------------------------------------------ events */
+$$('.tabs button').forEach(b => b.addEventListener('click', () => { route = b.dataset.route; $('#lookup-status').textContent = ''; showRoute(); }));
 $('#repo').addEventListener('change', e => choose(e.target.value));
 $('#facets').addEventListener('change', e => {
   const i = e.target.closest('input[data-facet]'); if (!i) return;
-  const set = state.chosen[i.dataset.facet] || (state.chosen[i.dataset.facet] = new Set());
+  const ch = STATE[route].chosen, set = ch[i.dataset.facet] || (ch[i.dataset.facet] = new Set());
   if (i.checked) set.add(i.value); else set.delete(i.value);
   refresh();
 });
-$('#clear').addEventListener('click', () => { state.chosen = {}; refresh(); });
+$('#clear').addEventListener('click', () => { STATE[route].chosen = {}; refresh(); });
 $('#sample-on').addEventListener('change', list);
 $('#sample-n').addEventListener('change', list);
-$('#sample-new').addEventListener('click', () => { state.seed++; $('#sample-on').checked = true; list(); });
-$('#prev').addEventListener('click', () => { state.page--; list(); });
-$('#next').addEventListener('click', () => { state.page++; list(); });
+$('#sample-new').addEventListener('click', () => { STATE[route].seed++; $('#sample-on').checked = true; list(); });
+$('#prev').addEventListener('click', () => { STATE[route].page--; list(); });
+$('#next').addEventListener('click', () => { STATE[route].page++; list(); });
+$('#lookup').addEventListener('click', lookupOpenAire);
 
 $$('[data-dl]').forEach(b => b.addEventListener('click', async () => {
-  const rows = await selectedRows();
-  const items = rows.map(r => ({ ...r, file_name: `${r.repository}__${r.rid}__1.pdf`, url: r.pdf_url }));
-  const filters = Object.entries(state.chosen).filter(([, v]) => v.size).map(([k, v]) => `${k}: ${[...v].join(', ')}`).join('; ');
-  const label = `full text capture for ${state.repo}${filters ? ' · ' + filters : ''} · ${items.length} records${$('#sample-on').checked ? ' (random test selection)' : ''}`;
-  const name = `durf-fill-${state.repo}`;
-  if (b.dataset.dl === 'sh') download(name + '.sh', bashScript(items, label), 'text/x-shellscript');
-  if (b.dataset.dl === 'ps1') download(name + '.ps1', powershellScript(items, label), 'text/plain');
+  const R = ROUTES[route], c = await ready();
+  const rows = R.live ? shown : plain(await c.query(rowsSql({ sample: sampleSize(), limit: 100000 })));
+  const items = rows.map(r => ({ ...r, ...R.extra(r), file_name: `${r.repository}__${r.rid}__1.pdf` }));
+  const filters = Object.entries(STATE[route].chosen).filter(([, v]) => v.size).map(([k, v]) => `${k}: ${[...v].join(', ')}`).join('; ');
+  const label = `full text capture (${route}) for ${repo}${filters ? ' · ' + filters : ''} · ${items.length} records`;
+  const name = `durf-fill-${route}-${repo}`;
   if (b.dataset.dl === 'csv') {
-    const cols = ['file_name', 'repository', 'rid', 'title', 'doi', 'year', 'type', 'publisher', 'basis', 'doi_shared', 'source_repository', 'source_rid', 'source_record', 'pdf_url', 'file_access', 'licence', 'taverne'];
     const q = v => { const s = v == null ? '' : String(v); return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-    const data = items.map(r => ({ ...r, source_record: recordUrl(r.source_repository, r.source_rid) || '' }));
-    download(name + '.csv', '﻿' + [cols.join(','), ...data.map(r => cols.map(k => q(r[k])).join(','))].join('\r\n') + '\r\n', 'text/csv');
+    download(name + '.csv', '﻿' + [R.csv.join(','), ...items.map(r => R.csv.map(k => q(r[k])).join(','))].join('\r\n') + '\r\n', 'text/csv');
+    return;
   }
+  const pdfs = items.map(r => ({ ...r, url: R.url(r) })).filter(r => r.url);
+  if (!pdfs.length) { $('#dl-note').textContent = 'No direct PDF links in this selection: use the CSV.'; return; }
+  if (b.dataset.dl === 'sh') download(name + '.sh', bashScript(pdfs, label), 'text/x-shellscript');
+  if (b.dataset.dl === 'ps1') download(name + '.ps1', powershellScript(pdfs, label), 'text/plain');
+  $('#dl-note').textContent = `${pdfs.length} PDF links in the script${items.length > pdfs.length ? `, ${items.length - pdfs.length} landing pages only in the CSV` : ''}.`;
 }));
 
+async function choose(r) {
+  repo = r;
+  try { localStorage.setItem('durf-fulltext-repo', r); } catch { /* */ }
+  $('#routes').hidden = !r;
+  if (r) showRoute();
+}
+
+async function init() {
+  [fillInfo, oaInfo, crisInfo, policy] = await Promise.all([
+    getJson(new URL('../data/fill/index.json', import.meta.url).href), getJson(new URL('../data/oa/index.json', import.meta.url).href),
+    crisIndexInfo(), getJson(new URL('../scripts/theme3_policy.json', import.meta.url).href)]);
+  $('#repo').innerHTML = '<option value="">Choose a repository…</option>' + fillInfo.repositories
+    .map(r => ({ ...r, name: instOf(r.repository) })).sort((a, b) => a.name.localeCompare(b.name))
+    .map(r => `<option value="${esc(r.repository)}">${esc(r.name)} · ${esc(r.repository)} (${nf(r.without_pdf)} without a PDF)</option>`).join('');
+  $('#index-info').textContent = `Dutch repositories: ORI DuckLake snapshot ${fillInfo.snapshot}, built ${fillInfo.built}. OpenAlex: looked up ${oaInfo.built}. OpenAIRE: live.`;
+  const q = new URLSearchParams(location.search);
+  if (q.get('route') && ROUTES[q.get('route')]) route = q.get('route');
+  let last = ''; try { last = localStorage.getItem('durf-fulltext-repo') || ''; } catch { /* */ }
+  const r = q.get('repository') || last;
+  if (r && fillInfo.repositories.some(x => x.repository === r)) { $('#repo').value = r; choose(r); }
+}
 init().catch(e => { $('#index-info').textContent = 'The index could not be loaded: ' + e.message; });
 </script>
 </body>
