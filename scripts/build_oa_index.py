@@ -54,6 +54,7 @@ TABLES = {"openalex": "works", "openaire": "publications"}
 WORKERS, MEMORY, THREADS = 3, "2GB", 4   # per worker; fine for a machine with 16 GB
 
 _con = None
+DATES = {}
 
 
 def _init():
@@ -91,6 +92,9 @@ def fetch(source, workers):
     con.execute(f"ATTACH 'ducklake:{LAKE}' AS lake (READ_ONLY)")
     files = [r[0] for r in con.execute(f"SELECT data_file FROM ducklake_list_files('lake', '{TABLES[source]}', schema => '{source}')").fetchall()]
     snapshot = con.execute("SELECT max(snapshot_id) FROM ducklake_snapshots('lake')").fetchone()[0]
+    # how recent the source's own data is (its last update date, from a few data files)
+    date_col = {"openalex": "updated_date", "openaire": "dateOfCollection"}[source]
+    DATES[source] = str(max(con.execute(f"SELECT max({date_col}) FROM read_parquet('{f}')").fetchone()[0] for f in files[:: max(1, len(files) // 8)]))[:10]
     (CACHE / source).mkdir(parents=True, exist_ok=True)
     t, done, rows = time.time(), 0, 0
     with ProcessPoolExecutor(workers, initializer=_init) as pool:
@@ -165,6 +169,7 @@ if __name__ == "__main__":
     (OUT / "index.json").write_text(json.dumps({
         "source": LAKE, "tables": ["openalex.works", "openaire.publications"], "snapshot": max(snapshots.values()) if snapshots else None,
         "built": time.strftime("%Y-%m-%d"),
+        "data_dates": DATES,
         "rule": "records without an institutional PDF, with a DOI; open access copies in OpenAlex (best OA location) and OpenAIRE (open instances)",
         "files": {"openalex": ["openalex.parquet"], "openaire": ["openaire.parquet"]},
         "repositories": [dict(zip(["repository", "without_pdf_with_doi", "openalex_copy", "openalex_pdf", "openaire_copy", "openaire_pdf"], s)) for s in stats],

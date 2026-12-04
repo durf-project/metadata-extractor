@@ -182,7 +182,7 @@ const ROUTES = {
   },
   openalex: {
     view: 'oa',
-    intro: `<p><strong>Open access copies elsewhere.</strong> For your records without a PDF that have a DOI, OpenAlex lists where the publication is open: at the publisher (gold, hybrid, bronze) or in a repository anywhere in the world (green). The page shows the best copy per record: a PDF before a landing page, the published version before the accepted manuscript, a CC licence before none. From <code>openalex.works</code> in the ORI DuckLake (OpenAlex's best open access location per work).</p>`,
+    intro: () => `<p><strong>Open access copies elsewhere.</strong> For your records without a PDF that have a DOI, OpenAlex lists where the publication is open: at the publisher (gold, hybrid, bronze) or in a repository anywhere in the world (green). The page shows the best copy per record: a PDF before a landing page, the published version before the accepted manuscript, a CC licence before none. From <code>openalex.works</code> in the ORI DuckLake (OpenAlex's best open access location per work), as of ${oaInfo.data_dates?.openalex || 'the DuckLake snapshot'}: newer works and later open access copies are not in it yet.</p>`,
     kpis: () => { const o = oaInfo.repositories.find(r => r.repository === repo) || {}; const f = fillInfo.repositories.find(r => r.repository === repo); return [
       ['gap', nf(f.without_pdf), 'records without an institutional PDF'], ['', nf(o.without_pdf_with_doi), `of those with a DOI (${pct(o.without_pdf_with_doi, f.without_pdf)})`],
       ['fill', nf(o.openalex_copy), `with an open access copy in OpenAlex (${pct(o.openalex_copy, o.without_pdf_with_doi)})`], ['fill', nf(o.openalex_pdf), 'with a direct PDF link']]; },
@@ -206,7 +206,7 @@ const ROUTES = {
   },
   openaire: {
     view: 'oaire',
-    intro: `<p><strong>Open access instances in the OpenAIRE Graph.</strong> OpenAIRE collects a publication from publishers and repositories and lists each copy (instance) with its access rights, licence and open access route. The page shows one open instance per record: a PDF link before a landing page, a CC licence before none. From <code>openaire.publications</code> in the ORI DuckLake. The host is the domain of the link.</p>`,
+    intro: () => `<p><strong>Open access instances in the OpenAIRE Graph.</strong> OpenAIRE collects a publication from publishers and repositories and lists each copy (instance) with its access rights, licence and open access route. The page shows one open instance per record: a PDF link before a landing page, a CC licence before none. From <code>openaire.publications</code> in the ORI DuckLake, as of ${oaInfo.data_dates?.openaire || 'the DuckLake snapshot'}. The host is the domain of the link.</p>`,
     kpis: () => { const o = oaInfo.repositories.find(r => r.repository === repo) || {}; const f = fillInfo.repositories.find(r => r.repository === repo); return [
       ['gap', nf(f.without_pdf), 'records without an institutional PDF'], ['', nf(o.without_pdf_with_doi), `of those with a DOI (${pct(o.without_pdf_with_doi, f.without_pdf)})`],
       ['fill', nf(o.openaire_copy), `with an open access instance in OpenAIRE (${pct(o.openaire_copy, o.without_pdf_with_doi)})`], ['fill', nf(o.openaire_pdf), 'with a link that looks like a PDF']]; },
@@ -251,7 +251,7 @@ function rowsSql({ sample = 0, limit = 50, offset = 0 } = {}) {
 async function showRoute() {
   const R = ROUTES[route];
   $$('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.route === route)));
-  $('#route-intro').innerHTML = R.intro;
+  $('#route-intro').innerHTML = typeof R.intro === 'function' ? R.intro() : R.intro;
   renderKpis();
   $('#list thead').innerHTML = R.head;
   $('#bars-title').textContent = R.barsTitle;
@@ -347,7 +347,7 @@ async function init() {
   $('#repo').innerHTML = '<option value="">Choose a repository…</option>' + fillInfo.repositories
     .map(r => ({ ...r, name: instOf(r.repository) })).sort((a, b) => a.name.localeCompare(b.name))
     .map(r => `<option value="${esc(r.repository)}">${esc(r.name)} · ${esc(r.repository)} (${nf(r.without_pdf)} without a PDF)</option>`).join('');
-  $('#index-info').textContent = `ORI DuckLake snapshot ${fillInfo.snapshot}: Dutch repositories built ${fillInfo.built}; OpenAlex and OpenAIRE built ${oaInfo.built}.`;
+  $('#index-info').textContent = `ORI DuckLake snapshot ${fillInfo.snapshot}: Dutch repositories built ${fillInfo.built}; OpenAlex (data of ${oaInfo.data_dates?.openalex || '?'}) and OpenAIRE (data of ${oaInfo.data_dates?.openaire || '?'}) built ${oaInfo.built}.`;
   const q = new URLSearchParams(location.search);
   if (q.get('route') && ROUTES[q.get('route')]) route = q.get('route');
   let last = ''; try { last = localStorage.getItem('durf-fulltext-repo') || ''; } catch { /* */ }

@@ -55,6 +55,15 @@ Timings on the build machine:
 
 A single query over the whole table hung, so going file by file is also what makes it work.
 
+**First run (DuckLake snapshot 740):** 565,512 records without a PDF have a DOI.
+- OpenAlex knows an open access copy for 135,418 of them, from OpenAlex data of December 2025.
+- OpenAIRE has an open instance for 287,360 of them, from OpenAIRE data of November 2025.
+
+The DuckLake copies are from a fixed date, so works from 2026 and copies that opened later are
+missing. A lookup in the live OpenAlex API (December 2026) found about twice as many open copies.
+Refreshing OpenAlex and OpenAIRE in the DuckLake brings the tool up to date. The page shows the
+data date of each source.
+
 The OpenAlex and OpenAIRE tabs show the rights to check before depositing: version
 (published, accepted, submitted; OpenAlex only), licence (CC or none) and open access status. A
 copy in your *own* repository that the harvest does not count as an institutional PDF is
