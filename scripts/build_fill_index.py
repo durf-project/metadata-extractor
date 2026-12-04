@@ -51,6 +51,9 @@ types = {"c_6501": "Journal article", "c_0640": "Journal", "c_3248": "Book part"
          "c_db06": "Doctoral thesis", "c_2f33": "Book", "c_93fc": "Report", "c_dcae04bc": "Review article",
          "c_efa0": "Review", "c_8042": "Working paper", "c_3e5a": "Contribution to journal", "c_b239": "Editorial",
          "c_545b": "Letter to the editor", "c_bdcc": "Master thesis", "c_c94f": "Conference output"}
+policy = json.loads((ROOT / "scripts" / "theme3_policy.json").read_text())
+con.execute("CREATE TABLE aliases(name VARCHAR, grp VARCHAR)")
+con.executemany("INSERT INTO aliases VALUES (?, ?)", policy["publisher_aliases"])
 con.execute("CREATE TABLE types(code VARCHAR, label VARCHAR)")
 con.executemany("INSERT INTO types VALUES (?, ?)", list(types.items()))
 con.execute(r"""
@@ -66,15 +69,17 @@ WITH r AS (
     list_sort(list_filter(list_transform("cerif:Authors"."cerif:Author",
       lambda a: nullif(lower(strip_accents(trim(a."cerif:Person"."cerif:PersonName"."cerif:FamilyNames"))), '')),
       lambda x: x IS NOT NULL)) AS surnames,
-    "cerif:URL" AS landing
+    "cerif:URL" AS landing,
+    nullif(trim("cerif:Publishers"."cerif:Publisher"[1]."cerif:OrgUnit"."cerif:Name"[1]."#text"), '') AS publisher_raw
   FROM lake.cris.publications
 )
-SELECT r.*, coalesce(ty.label, CASE WHEN r.type_code <> '' THEN 'COAR ' || r.type_code ELSE 'Type not supplied' END) AS type,
+SELECT r.*, coalesce(al.grp, r.publisher_raw, 'Not supplied') AS publisher, coalesce(ty.label, CASE WHEN r.type_code <> '' THEN 'COAR ' || r.type_code ELSE 'Type not supplied' END) AS type,
   CASE WHEN regexp_full_match(coalesce(r.doi, ''), '10\.\d{4,9}/\S+') THEN r.doi END AS doi_key,
   CASE WHEN length(regexp_replace(lower(strip_accents(coalesce(r.title, ''))), '[^a-z0-9]+', '', 'g')) >= 20
         AND r.year IS NOT NULL AND len(r.surnames) > 0
        THEN regexp_replace(lower(strip_accents(r.title)), '[^a-z0-9]+', '', 'g') || '|' || r.year || '|' || array_to_string(r.surnames, ';') END AS sig_key
-FROM r LEFT JOIN types ty ON ty.code = r.type_code""")
+FROM r LEFT JOIN types ty ON ty.code = r.type_code
+LEFT JOIN aliases al ON al.name = trim(regexp_replace(lower(strip_accents(coalesce(r.publisher_raw, ''))), '[^a-z0-9]+', ' ', 'g'))""")
 con.execute("""CREATE TABLE rec2 AS SELECT r.*, p.rid IS NOT NULL AS has_pdf,
   count(*) OVER (PARTITION BY r.repository, r.doi_key) AS doi_in_repo FROM rec r LEFT JOIN pdf p USING (repository, rid)""")
 
@@ -124,5 +129,20 @@ FROM rec2 r GROUP BY r.repository ORDER BY r.repository""").fetchall()
 }, indent=1) + "\n")
 for s in stats:
     print(s)
+
+# Records without an institutional PDF that have a DOI: the input for the OpenAlex and OpenAIRE routes
+# (scripts/build_oa_index.py looks their DOIs up). Sorted by repository.
+GAPS = ROOT / "data" / "cache"   # not committed (see .gitignore): input for build_oa_index.py
+GAPS.mkdir(parents=True, exist_ok=True)
+con.execute(f"""COPY (SELECT repository, rid, title, doi_key AS doi, year, type, publisher, landing, doi_in_repo > 1 AS doi_shared
+  FROM rec2 WHERE NOT has_pdf AND doi_key IS NOT NULL ORDER BY repository, year DESC NULLS LAST, rid)
+  TO '{GAPS / "gaps.parquet"}' (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 10000)""")
+# a slim copy for the page (the OpenAIRE route looks DOIs up live); titles come from OpenAIRE itself
+SLIM = ROOT / "data" / "gaps"
+SLIM.mkdir(parents=True, exist_ok=True)
+con.execute(f"""COPY (SELECT repository, rid, doi, year, type, publisher, doi_shared FROM '{GAPS / "gaps.parquet"}')
+  TO '{SLIM / "gaps.parquet"}' (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 10000)""")
+print("gaps with a DOI", con.execute(f"SELECT count(*), count(DISTINCT doi) FROM '{GAPS / 'gaps.parquet'}'").fetchone(),
+      round((GAPS / "gaps.parquet").stat().st_size / 1e6, 1), "MB")
 for f in sorted(OUT.iterdir()):
     print(f.name, round(f.stat().st_size / 1e6, 1), "MB")

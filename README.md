@@ -32,6 +32,22 @@ the PDF a co-authoring institution already has in its repository. This is sectio
 5. **Check the rights and deposit:** keep the access, licence and any embargo of the file in the
    other repository.
 
+**Three routes, as tabs on the same page:**
+
+| Tab | Where the copy comes from | How |
+| --- | --- | --- |
+| **Dutch repositories** | the repository of a co-authoring Dutch institution | from the ORI DuckLake (`data/fill/`) |
+| **OpenAlex** | the best open access copy OpenAlex knows: at the publisher (gold, hybrid, bronze, diamond) or in a repository anywhere (green), with version and licence | looked up beforehand for all records without a PDF that have a DOI (`data/oa/`, `scripts/build_oa_index.py`). The OpenAlex API takes 50 DOIs per request, so the run takes about 15 minutes; the DuckLake table `openalex.works` (553 GB) is too large to scan per DOI |
+| **OpenAIRE** | the open access instances in the OpenAIRE Graph, with host, source and licence | looked up live for a selection (up to 200 records): the API takes 10 DOIs per request and limits the requests per hour, too slow to look up everything beforehand without an API key |
+
+The OpenAlex and OpenAIRE tabs show the rights to check before depositing: version
+(published, accepted, submitted), licence (CC or none) and open access status. A copy in your
+*own* repository that the harvest does not count as an institutional PDF is flagged: check your
+harvest.
+
+The first OpenAlex run covered 565,512 records without a PDF with a DOI (479,979 unique DOIs).
+For 298,061 of them OpenAlex knows an open access copy, 212,515 of those with a direct PDF link.
+
 **The rules** are those of the theme 3 dashboard:
 - an institutional PDF is a PDF hosted by the institution itself;
 - a publication is the same if it has the same DOI or, without a DOI match, the same normalised
@@ -191,6 +207,8 @@ history, so refresh when the DuckLake has a new CRIS harvest, not more often.
 | `js/extract.js` | browser extraction (pdf.js) and the bibr client |
 | `js/reconcile.js` | CRIS index (DuckDB-WASM), OpenAlex, OpenAIRE, ROR, OpenAPC, suggestions |
 | `fulltext/index.html` | the full text capture tool |
+| `data/oa/`, `scripts/build_oa_index.py` | its OpenAlex route: the best open access copy per record without a PDF (DOI lookups cached in `data/cache/`, not committed) |
+| `data/gaps/` | the records without a PDF that have a DOI, for the OpenAIRE route |
 | `data/fill/`, `scripts/build_fill_index.py` | its index: records without an institutional PDF that have one in another repository |
 | `js/repo.js` | *From your repository*: file index, facets, test selection, download scripts |
 | `data/files/` | the file index: the institutional PDFs per repository |
