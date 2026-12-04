@@ -74,7 +74,7 @@
     <div class="tabs" role="tablist">
       <button type="button" role="tab" data-route="cris" aria-selected="true">Dutch repositories<small>a co-author's institution has the PDF</small></button>
       <button type="button" role="tab" data-route="openalex" aria-selected="false">OpenAlex<small>open access copies by DOI</small></button>
-      <button type="button" role="tab" data-route="openaire" aria-selected="false">OpenAIRE<small>open access copies by DOI, looked up live</small></button>
+      <button type="button" role="tab" data-route="openaire" aria-selected="false">OpenAIRE<small>open access instances by DOI</small></button>
     </div>
     <div class="route-intro durf-callout" id="route-intro"></div>
     <div class="kpis" id="kpis"></div>
@@ -89,9 +89,7 @@
         <label style="display:flex;gap:.4rem;align-items:center;font-weight:400"><input type="checkbox" id="sample-on"> Test selection: a random <input type="number" id="sample-n" value="10" min="1" max="1000" style="width:4.5rem"></label>
         <button type="button" class="outline small" id="sample-new">Another sample</button>
         <button type="button" class="outline small" id="clear">Clear all filters</button>
-        <button type="button" id="lookup" hidden>Look up in OpenAIRE</button>
       </div>
-      <p class="muted" id="lookup-status"></p>
       <table class="list" id="list"><thead></thead><tbody></tbody></table>
       <div class="toolbar">
         <button type="button" class="outline small" id="prev">Previous</button><span class="muted" id="page"></span><button type="button" class="outline small" id="next">Next</button>
@@ -140,7 +138,7 @@ const plain = res => res.toArray().map(r => { const o = r.toJSON(); for (const k
 async function ready() {
   if (conn) return conn;
   const { d, conn: c } = await db();
-  const views = { fill: fillInfo.parts.map(p => '../data/fill/' + p), oa: oaInfo.files.map(p => '../data/oa/' + p), gaps: ['../data/gaps/gaps.parquet'] };
+  const views = { fill: fillInfo.parts.map(p => '../data/fill/' + p), oa: oaInfo.files.openalex.map(p => '../data/oa/' + p), oaire: oaInfo.files.openaire.map(p => '../data/oa/' + p) };
   for (const [v, files] of Object.entries(views)) {
     const urls = files.map(f => new URL(f, import.meta.url).href);
     for (const [i, u] of urls.entries()) await d.registerFileURL(`${v}-${i}.parquet`, u, duckdb.DuckDBDataProtocol.HTTP, false);
@@ -184,10 +182,10 @@ const ROUTES = {
   },
   openalex: {
     view: 'oa',
-    intro: `<p><strong>Open access copies elsewhere.</strong> For your records without a PDF that have a DOI, OpenAlex lists where the publication is open: at the publisher (gold, hybrid, bronze) or in a repository anywhere in the world (green). The page shows the best copy per record: a PDF before a landing page, the published version before the accepted manuscript, a CC licence before none. Looked up for all Dutch repositories via the OpenAlex API (the DuckLake table <code>openalex.works</code> is too large to scan per DOI); the OpenAlex ID links to the DuckLake.</p>`,
+    intro: () => `<p><strong>Open access copies elsewhere.</strong> For your records without a PDF that have a DOI, OpenAlex lists where the publication is open: at the publisher (gold, hybrid, bronze) or in a repository anywhere in the world (green). The page shows the best copy per record: a PDF before a landing page, the published version before the accepted manuscript, a CC licence before none. From <code>openalex.works</code> in the ORI DuckLake (OpenAlex's best open access location per work), as of ${oaInfo.data_dates?.openalex || 'the DuckLake snapshot'}: newer works and later open access copies are not in it yet.</p>`,
     kpis: () => { const o = oaInfo.repositories.find(r => r.repository === repo) || {}; const f = fillInfo.repositories.find(r => r.repository === repo); return [
       ['gap', nf(f.without_pdf), 'records without an institutional PDF'], ['', nf(o.without_pdf_with_doi), `of those with a DOI (${pct(o.without_pdf_with_doi, f.without_pdf)})`],
-      ['fill', nf(o.open_copy), `with an open access copy in OpenAlex (${pct(o.open_copy, o.without_pdf_with_doi)})`], ['fill', nf(o.open_pdf), 'with a direct PDF link']]; },
+      ['fill', nf(o.openalex_copy), `with an open access copy in OpenAlex (${pct(o.openalex_copy, o.without_pdf_with_doi)})`], ['fill', nf(o.openalex_pdf), 'with a direct PDF link']]; },
     barsTitle: 'Where the copies are (top 15)', bars: 'host', barLabel: x => x, barLimit: 15,
     facets: [YEAR, TYPE, PUBL,
       { key: 'oa_status', label: 'Open access status', expr: 'oa_status', order: 'n DESC' },
@@ -207,33 +205,32 @@ const ROUTES = {
     extra: () => ({}),
   },
   openaire: {
-    view: 'gaps', live: true,
-    intro: `<p><strong>Looked up live in the OpenAIRE Graph.</strong> OpenAIRE knows the open access instances of a publication from repositories and publishers, with their access rights and licences. Its API takes 10 DOIs per request and limits how many requests a page may make, so this route looks up a selection: choose with the facets, take a test selection of up to 200 records, and click <em>Look up in OpenAIRE</em>. Links may be landing pages rather than PDFs.</p>`,
-    kpis: () => { const o = oaInfo.repositories.find(r => r.repository === repo) || {}; const f = fillInfo.repositories.find(r => r.repository === repo);
-      const found = [...LIVE.values()].filter(x => x.repository === repo); return [
-      ['gap', nf(f.without_pdf), 'records without an institutional PDF'], ['', nf(o.without_pdf_with_doi), 'of those with a DOI'],
-      ['', nf(found.length), 'looked up in OpenAIRE in this session'], ['fill', nf(found.filter(x => x.open.length).length), 'with an open access instance']]; },
-    barsTitle: '', bars: null,
-    facets: [YEAR, TYPE, PUBL],
-    pick: 'rid',
-    head: '<tr><th>Your record</th><th>Year</th><th>Open access instances in OpenAIRE</th><th>OpenAIRE</th></tr>',
-    row: r => { const x = LIVE.get(r.doi); const own = recordUrl(r.repository, r.rid);
-      const title = x?.title || r.doi;
-      const inst = !x ? '<span class="muted">not looked up yet</span>' : x.error ? `<span class="durf-tag" data-tone="bad">${esc(x.error)}</span>` : !x.found ? '<span class="muted">not in OpenAIRE</span>' : !x.open.length ? '<span class="muted">no open access instance</span>' :
-        x.open.map(i => `<div><a href="${esc(i.url)}" target="_blank" rel="noopener">${looksPdf(i.url) ? 'PDF' : 'link'}</a> ${esc(i.host || '')} <span class="muted">via ${esc(i.from || '')}</span> ${i.licence ? `<span class="durf-tag">${esc(i.licence)}</span>` : ''}${ownHost(repo, i.url) ? ' <span class="durf-tag" data-tone="warn">your own repository</span>' : ''}</div>`).join('');
-      return `<tr><td>${own ? `<a href="${esc(own)}" target="_blank" rel="noopener">${esc(title)}</a>` : esc(title)}<br><span class="muted">doi ${esc(r.doi)} · ${esc(r.type)}</span></td><td>${esc(r.year ?? '')}</td><td>${inst}</td>
-        <td>${x?.id ? `<a href="https://explore.openaire.eu/search/result?id=${encodeURIComponent(x.id)}" target="_blank" rel="noopener">record</a>` : ''}</td></tr>`; },
-    url: r => (LIVE.get(r.doi)?.open || []).map(i => i.url).find(looksPdf),
-    csv: ['file_name', 'repository', 'rid', 'title', 'doi', 'year', 'type', 'publisher', 'openaire', 'url', 'host', 'collected_from', 'licence', 'all_open_links'],
-    extra: r => { const x = LIVE.get(r.doi) || {}; const i = (x.open || []).find(j => looksPdf(j.url)) || (x.open || [])[0] || {};
-      return { title: x.title || '', openaire: x.id || '', url: i.url || '', host: i.host || '', collected_from: i.from || '', licence: i.licence || '', all_open_links: (x.open || []).map(j => j.url).join(' ') }; },
+    view: 'oaire',
+    intro: () => `<p><strong>Open access instances in the OpenAIRE Graph.</strong> OpenAIRE collects a publication from publishers and repositories and lists each copy (instance) with its access rights, licence and open access route. The page shows one open instance per record: a PDF link before a landing page, a CC licence before none. From <code>openaire.publications</code> in the ORI DuckLake, as of ${oaInfo.data_dates?.openaire || 'the DuckLake snapshot'}. The host is the domain of the link.</p>`,
+    kpis: () => { const o = oaInfo.repositories.find(r => r.repository === repo) || {}; const f = fillInfo.repositories.find(r => r.repository === repo); return [
+      ['gap', nf(f.without_pdf), 'records without an institutional PDF'], ['', nf(o.without_pdf_with_doi), `of those with a DOI (${pct(o.without_pdf_with_doi, f.without_pdf)})`],
+      ['fill', nf(o.openaire_copy), `with an open access instance in OpenAIRE (${pct(o.openaire_copy, o.without_pdf_with_doi)})`], ['fill', nf(o.openaire_pdf), 'with a link that looks like a PDF']]; },
+    barsTitle: 'Where the copies are (top 15)', bars: 'host', barLabel: x => x, barLimit: 15,
+    facets: [YEAR, TYPE, PUBL,
+      { key: 'oa_status', label: 'Open access route', expr: 'oa_status', order: 'n DESC' },
+      { key: 'licence', label: 'Licence', expr: 'licence', order: 'n DESC' },
+      { key: 'is_pdf', label: 'Link', expr: "CASE WHEN is_pdf THEN 'PDF' ELSE 'Landing page or other' END", order: 'n DESC' },
+      { key: 'own', label: 'Copy in your own repository?', expr: "CASE WHEN own_repository THEN 'Yes: check your harvest' ELSE 'No' END", order: 'n DESC' }],
+    pick: 'is_pdf DESC',
+    head: '<tr><th>Your record</th><th>Year</th><th>Copy</th><th>Rights</th><th>OpenAIRE</th></tr>',
+    row: r => { const [tone, label] = rightsTag({ ...r, version: '' }); return `<tr><td>${ownLink(r)}</td><td>${esc(r.year ?? '')}</td>
+      <td><a href="${esc(r.url)}" target="_blank" rel="noopener">${r.is_pdf ? 'PDF' : 'link'}</a> at ${esc(r.host)}${r.copies > 1 ? `<br><span class="muted">${r.copies} open links</span>` : ''}${r.own_repository ? '<br><span class="durf-tag" data-tone="warn">in your own repository</span>' : ''}</td>
+      <td><div class="tag-line"><span class="durf-tag" data-tone="${tone}">${esc(label)}</span><span class="durf-tag">${esc(r.oa_status)}</span></div></td>
+      <td>${r.openaire ? `<a href="https://explore.openaire.eu/search/result?id=${encodeURIComponent(r.openaire)}" target="_blank" rel="noopener">record</a>` : ''}</td></tr>`; },
+    url: r => r.pdf_url,
+    csv: ['file_name', 'repository', 'rid', 'title', 'doi', 'year', 'type', 'publisher', 'openaire', 'oa_status', 'url', 'is_pdf', 'host', 'licence', 'copies', 'own_repository', 'doi_shared'],
+    extra: () => ({}),
   },
 };
 const ownLink = r => { const u = r.record_url || r.landing || recordUrl(r.repository, r.rid); const t = esc(r.title || r.rid);
   return `${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>` : t}${r.doi ? `<br><span class="muted">doi ${esc(r.doi)}</span>` : ''}<br><span class="muted">${esc(r.type)}</span>`; };
 
 const STATE = Object.fromEntries(Object.keys(ROUTES).map(k => [k, { chosen: {}, page: 0, seed: 1, total: 0 }]));
-const LIVE = new Map();   // DOI -> OpenAIRE result, for this session
 
 /* ------------------------------------------------------------ queries */
 function where(except = null) {
@@ -242,7 +239,7 @@ function where(except = null) {
   for (const f of R.facets) if (f.key !== except && st.chosen[f.key]?.size) parts.push(`${f.expr} IN (${[...st.chosen[f.key]].map(sqlStr).join(',')})`);
   return parts.join(' AND ');
 }
-function sampleSize() { return $('#sample-on').checked ? Math.max(1, Math.min(ROUTES[route].live ? 200 : 1000, +$('#sample-n').value || 10)) : 0; }
+function sampleSize() { return $('#sample-on').checked ? Math.max(1, Math.min(1000, +$('#sample-n').value || 10)) : 0; }
 function rowsSql({ sample = 0, limit = 50, offset = 0 } = {}) {
   const R = ROUTES[route];
   return `WITH f AS (SELECT * FROM ${R.view} WHERE ${where()}),
@@ -254,11 +251,8 @@ function rowsSql({ sample = 0, limit = 50, offset = 0 } = {}) {
 async function showRoute() {
   const R = ROUTES[route];
   $$('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.route === route)));
-  $('#route-intro').innerHTML = R.intro;
+  $('#route-intro').innerHTML = typeof R.intro === 'function' ? R.intro() : R.intro;
   renderKpis();
-  $('#lookup').hidden = !R.live;
-  $('#sample-on').checked = !!R.live || $('#sample-on').checked;
-  if (R.live && +$('#sample-n').value > 200) $('#sample-n').value = 200;
   $('#list thead').innerHTML = R.head;
   $('#bars-title').textContent = R.barsTitle;
   $('#bars').innerHTML = '';
@@ -301,45 +295,11 @@ async function list() {
   $('#page').textContent = sample ? `random test selection of ${shown.length}` : `page ${st.page + 1} of ${nf(pages)}`;
   $('#prev').disabled = !!sample || st.page === 0;
   $('#next').disabled = !!sample || st.page + 1 >= pages;
-  $('#dl-note').textContent = R.live ? `the ${shown.length} records shown, with what OpenAIRE returned` : sample ? `the test selection of ${shown.length} records` : `all ${nf(st.total)} selected records`;
-}
-
-/* ------------------------------------------------------------ OpenAIRE, live */
-async function lookupOpenAire() {
-  const todo = shown.filter(r => !LIVE.has(r.doi) || LIVE.get(r.doi).error);
-  const btn = $('#lookup');
-  btn.disabled = true;
-  for (let i = 0; i < todo.length; i += 10) {
-    const batch = todo.slice(i, i + 10);
-    $('#lookup-status').textContent = `Looking up ${Math.min(i + 10, todo.length)} of ${todo.length} in OpenAIRE…`;
-    try {
-      const url = 'https://api.openaire.eu/graph/v2/researchProducts?pageSize=50&pid=' + batch.map(r => encodeURIComponent(r.doi)).join(',');
-      const res = await fetch(url, { signal: AbortSignal.timeout(60000) });
-      if (res.status === 429) throw new Error('OpenAIRE asks to slow down; try again in a while');
-      if (!res.ok) throw new Error('OpenAIRE ' + res.status);
-      const data = await res.json();
-      for (const r of batch) {
-        const p = (data.results || []).find(x => (x.pids || []).some(y => y.scheme === 'doi' && y.value.toLowerCase() === r.doi) || (x.instances || []).some(ins => (ins.pids || []).concat(ins.alternateIdentifiers || []).some(y => y.scheme === 'doi' && y.value.toLowerCase() === r.doi)));
-        const open = !p ? [] : (p.instances || []).filter(ins => ins.accessRight?.code === 'c_abf2' || /open/i.test(ins.accessRight?.label || ''))
-          .flatMap(ins => (ins.urls || []).map(u => ({ url: u, host: ins.hostedBy?.value, from: ins.collectedFrom?.value, licence: ins.license || '' })))
-          .filter((x, k, a) => a.findIndex(y => y.url === x.url) === k).sort((a, b) => looksPdf(b.url) - looksPdf(a.url));
-        LIVE.set(r.doi, { repository: repo, found: !!p, id: p?.id, title: p?.mainTitle, open });
-      }
-    } catch (e) {
-      for (const r of batch) LIVE.set(r.doi, { repository: repo, error: e.message, open: [] });
-      if (/slow down/.test(e.message)) break;
-    }
-    $('#list tbody').innerHTML = shown.map(ROUTES.openaire.row).join('');
-    await new Promise(r => setTimeout(r, 1100));   // stay well within OpenAIRE's rate limit
-  }
-  const looked = shown.filter(r => LIVE.has(r.doi)), open = looked.filter(r => LIVE.get(r.doi).open.length);
-  $('#lookup-status').textContent = `${open.length} of ${looked.length} records shown have an open access instance in OpenAIRE.`;
-  btn.disabled = false;
-  renderKpis();
+  $('#dl-note').textContent = sample ? `the test selection of ${shown.length} records` : `all ${nf(st.total)} selected records`;
 }
 
 /* ------------------------------------------------------------ events */
-$$('.tabs button').forEach(b => b.addEventListener('click', () => { route = b.dataset.route; $('#lookup-status').textContent = ''; showRoute(); }));
+$$('.tabs button').forEach(b => b.addEventListener('click', () => { route = b.dataset.route; showRoute(); }));
 $('#repo').addEventListener('change', e => choose(e.target.value));
 $('#facets').addEventListener('change', e => {
   const i = e.target.closest('input[data-facet]'); if (!i) return;
@@ -353,11 +313,10 @@ $('#sample-n').addEventListener('change', list);
 $('#sample-new').addEventListener('click', () => { STATE[route].seed++; $('#sample-on').checked = true; list(); });
 $('#prev').addEventListener('click', () => { STATE[route].page--; list(); });
 $('#next').addEventListener('click', () => { STATE[route].page++; list(); });
-$('#lookup').addEventListener('click', lookupOpenAire);
 
 $$('[data-dl]').forEach(b => b.addEventListener('click', async () => {
   const R = ROUTES[route], c = await ready();
-  const rows = R.live ? shown : plain(await c.query(rowsSql({ sample: sampleSize(), limit: 100000 })));
+  const rows = plain(await c.query(rowsSql({ sample: sampleSize(), limit: 100000 })));
   const items = rows.map(r => ({ ...r, ...R.extra(r), file_name: `${r.repository}__${r.rid}__1.pdf` }));
   const filters = Object.entries(STATE[route].chosen).filter(([, v]) => v.size).map(([k, v]) => `${k}: ${[...v].join(', ')}`).join('; ');
   const label = `full text capture (${route}) for ${repo}${filters ? ' · ' + filters : ''} · ${items.length} records`;
@@ -388,7 +347,7 @@ async function init() {
   $('#repo').innerHTML = '<option value="">Choose a repository…</option>' + fillInfo.repositories
     .map(r => ({ ...r, name: instOf(r.repository) })).sort((a, b) => a.name.localeCompare(b.name))
     .map(r => `<option value="${esc(r.repository)}">${esc(r.name)} · ${esc(r.repository)} (${nf(r.without_pdf)} without a PDF)</option>`).join('');
-  $('#index-info').textContent = `Dutch repositories: ORI DuckLake snapshot ${fillInfo.snapshot}, built ${fillInfo.built}. OpenAlex: looked up ${oaInfo.built}. OpenAIRE: live.`;
+  $('#index-info').textContent = `ORI DuckLake snapshot ${fillInfo.snapshot}: Dutch repositories built ${fillInfo.built}; OpenAlex (data of ${oaInfo.data_dates?.openalex || '?'}) and OpenAIRE (data of ${oaInfo.data_dates?.openaire || '?'}) built ${oaInfo.built}.`;
   const q = new URLSearchParams(location.search);
   if (q.get('route') && ROUTES[q.get('route')]) route = q.get('route');
   let last = ''; try { last = localStorage.getItem('durf-fulltext-repo') || ''; } catch { /* */ }

@@ -137,11 +137,6 @@ GAPS.mkdir(parents=True, exist_ok=True)
 con.execute(f"""COPY (SELECT repository, rid, title, doi_key AS doi, year, type, publisher, landing, doi_in_repo > 1 AS doi_shared
   FROM rec2 WHERE NOT has_pdf AND doi_key IS NOT NULL ORDER BY repository, year DESC NULLS LAST, rid)
   TO '{GAPS / "gaps.parquet"}' (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 10000)""")
-# a slim copy for the page (the OpenAIRE route looks DOIs up live); titles come from OpenAIRE itself
-SLIM = ROOT / "data" / "gaps"
-SLIM.mkdir(parents=True, exist_ok=True)
-con.execute(f"""COPY (SELECT repository, rid, doi, year, type, publisher, doi_shared FROM '{GAPS / "gaps.parquet"}')
-  TO '{SLIM / "gaps.parquet"}' (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 10000)""")
 print("gaps with a DOI", con.execute(f"SELECT count(*), count(DISTINCT doi) FROM '{GAPS / 'gaps.parquet'}'").fetchone(),
       round((GAPS / "gaps.parquet").stat().st_size / 1e6, 1), "MB")
 for f in sorted(OUT.iterdir()):

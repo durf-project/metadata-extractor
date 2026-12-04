@@ -1,118 +1,168 @@
 {
- "source": "OpenAlex API (works by DOI, open access locations)",
- "built": "2026-12-04",
- "rule": "records without an institutional PDF, with a DOI; the best open access copy OpenAlex knows",
- "files": [
-  "openalex.parquet"
+ "source": "https://objectstore.surf.nl/cea01a7216d64348b7e51e5f3fc1901d:sprouts/catalog.ducklake",
+ "tables": [
+  "openalex.works",
+  "openaire.publications"
  ],
+ "snapshot": 740,
+ "built": "2026-12-04",
+ "data_dates": {
+  "openalex": "2025-12-28",
+  "openaire": "2025-11-01"
+ },
+ "rule": "records without an institutional PDF, with a DOI; open access copies in OpenAlex (best OA location) and OpenAIRE (open instances)",
+ "files": {
+  "openalex": [
+   "openalex.parquet"
+  ],
+  "openaire": [
+   "openaire.parquet"
+  ]
+ },
  "repositories": [
   {
    "repository": "cris.maastrichtuniversity.nl",
    "without_pdf_with_doi": 74108,
-   "open_copy": 52989,
-   "open_pdf": 42352
+   "openalex_copy": 22135,
+   "openalex_pdf": 15037,
+   "openaire_copy": 48992,
+   "openaire_pdf": 26448
   },
   {
    "repository": "pure.amsterdamumc.nl",
    "without_pdf_with_doi": 85819,
-   "open_copy": 41679,
-   "open_pdf": 27569
+   "openalex_copy": 13415,
+   "openalex_pdf": 9199,
+   "openaire_copy": 43133,
+   "openaire_pdf": 27196
   },
   {
    "repository": "pure.buas.nl",
    "without_pdf_with_doi": 792,
-   "open_copy": 335,
-   "open_pdf": 223
+   "openalex_copy": 240,
+   "openalex_pdf": 122,
+   "openaire_copy": 305,
+   "openaire_pdf": 183
   },
   {
    "repository": "pure.eur.nl",
    "without_pdf_with_doi": 60198,
-   "open_copy": 31330,
-   "open_pdf": 18753
+   "openalex_copy": 12868,
+   "openalex_pdf": 8149,
+   "openaire_copy": 29348,
+   "openaire_pdf": 19203
   },
   {
    "repository": "pure.hva.nl",
    "without_pdf_with_doi": 636,
-   "open_copy": 300,
-   "open_pdf": 161
+   "openalex_copy": 154,
+   "openalex_pdf": 80,
+   "openaire_copy": 242,
+   "openaire_pdf": 115
   },
   {
    "repository": "pure.knaw.nl",
    "without_pdf_with_doi": 12926,
-   "open_copy": 7934,
-   "open_pdf": 5743
+   "openalex_copy": 4764,
+   "openalex_pdf": 2630,
+   "openaire_copy": 7842,
+   "openaire_pdf": 4328
   },
   {
    "repository": "pure.pthu.nl",
    "without_pdf_with_doi": 78,
-   "open_copy": 53,
-   "open_pdf": 23
+   "openalex_copy": 31,
+   "openalex_pdf": 21,
+   "openaire_copy": 33,
+   "openaire_pdf": 19
   },
   {
    "repository": "pure.rug.nl",
    "without_pdf_with_doi": 48520,
-   "open_copy": 17371,
-   "open_pdf": 10617
+   "openalex_copy": 8062,
+   "openalex_pdf": 5470,
+   "openaire_copy": 17523,
+   "openaire_pdf": 12104
   },
   {
    "repository": "pure.tue.nl",
    "without_pdf_with_doi": 45934,
-   "open_copy": 14605,
-   "open_pdf": 9484
+   "openalex_copy": 9078,
+   "openalex_pdf": 4578,
+   "openaire_copy": 14325,
+   "openaire_pdf": 9464
   },
   {
    "repository": "pure.uva.nl",
    "without_pdf_with_doi": 40383,
-   "open_copy": 14523,
-   "open_pdf": 10002
+   "openalex_copy": 8846,
+   "openalex_pdf": 5740,
+   "openaire_copy": 14942,
+   "openaire_pdf": 10850
   },
   {
    "repository": "pure.uvt.nl",
    "without_pdf_with_doi": 10688,
-   "open_copy": 6322,
-   "open_pdf": 4223
+   "openalex_copy": 3967,
+   "openalex_pdf": 2256,
+   "openaire_copy": 5853,
+   "openaire_pdf": 3355
   },
   {
    "repository": "research-portal.uu.nl",
    "without_pdf_with_doi": 22922,
-   "open_copy": 10357,
-   "open_pdf": 6726
+   "openalex_copy": 5938,
+   "openalex_pdf": 3475,
+   "openaire_copy": 9923,
+   "openaire_pdf": 6593
   },
   {
    "repository": "research.hanze.nl",
    "without_pdf_with_doi": 1350,
-   "open_copy": 1033,
-   "open_pdf": 753
+   "openalex_copy": 581,
+   "openalex_pdf": 348,
+   "openaire_copy": 935,
+   "openaire_pdf": 430
   },
   {
    "repository": "research.ou.nl",
    "without_pdf_with_doi": 5328,
-   "open_copy": 3942,
-   "open_pdf": 2852
+   "openalex_copy": 2323,
+   "openalex_pdf": 1422,
+   "openaire_copy": 3534,
+   "openaire_pdf": 1607
   },
   {
    "repository": "research.uvh.nl",
    "without_pdf_with_doi": 760,
-   "open_copy": 559,
-   "open_pdf": 425
+   "openalex_copy": 367,
+   "openalex_pdf": 235,
+   "openaire_copy": 519,
+   "openaire_pdf": 194
   },
   {
    "repository": "research.vu.nl",
    "without_pdf_with_doi": 69788,
-   "open_copy": 42107,
-   "open_pdf": 33308
+   "openalex_copy": 21444,
+   "openalex_pdf": 14177,
+   "openaire_copy": 40821,
+   "openaire_pdf": 23050
   },
   {
    "repository": "research.vumc.nl",
    "without_pdf_with_doi": 61137,
-   "open_copy": 45405,
-   "open_pdf": 34749
+   "openalex_copy": 15971,
+   "openalex_pdf": 11748,
+   "openaire_copy": 42937,
+   "openaire_pdf": 24767
   },
   {
    "repository": "ris.utwente.nl",
    "without_pdf_with_doi": 24145,
-   "open_copy": 7217,
-   "open_pdf": 4552
+   "openalex_copy": 5234,
+   "openalex_pdf": 3501,
+   "openaire_copy": 6153,
+   "openaire_pdf": 4180
   }
  ]
 }
